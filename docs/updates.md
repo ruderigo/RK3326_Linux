@@ -119,6 +119,11 @@ behind, so:
 
 - the apps still find their files at the old paths, and `rk-apps` still updates
   them in place;
+Migrations **0002** (FireFly's `~/.firefly`) and **0007** (the Stump's
+folders) also pre-create and link these onto `/data` when the app is **not set
+up yet**, so an app first set up on a later boot is born on `/data` too and a
+reflash keeps it.
+
 - a reflash keeps the identity and setup, and on the next boot migration 0001
   re-links the fresh image's folders to the adopter's `/data` copy, **keeping
   their copy over the image's baked default**.
