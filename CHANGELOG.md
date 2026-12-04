@@ -4,6 +4,33 @@ What changed in each release, newest first. A handheld takes a new release
 from **Settings → Update this handheld**; what an update can and cannot
 replace is in [`docs/updates.md`](docs/updates.md).
 
+## 1.5.0 — 2026-12-04
+
+- **Games.** A launcher of its own on the dock: it scans the roms folders,
+  shows a tile for each console that has games (how many, and when you last
+  played one), and starts a game through RetroArch. New games dropped into a
+  console's folder show up on their own. *Known, to be patched: during a game
+  the volume cannot be changed, and sound does not follow USB-C headphones
+  plugged in after the game has started.*
+- **The handheld checks its own code matches its version.** After an update it
+  confirms the desktop it is running is the one that was fetched, and rolls back
+  rather than claim a version it did not install. **Settings → Update this
+  handheld** shows the code as verified, and offers a **repair** if a card's
+  code ever drifts from its version. Every image is stamped with a fingerprint
+  of its desktop, so even a flashed card can tell.
+- **A reflash keeps your FireFly identity.** The link from the home folder to
+  the kept data partition is remade after a reflash, so FireFly's address on
+  the mesh — and its Reticulum settings and the Stump's data — come back instead
+  of being orphaned. A card already left in that state is repaired at its next
+  start or update, keeping anything made in between (set aside, not deleted).
+- **The Stump stays on the data partition even when set up later**, so it
+  survives a reflash wherever and whenever it was first provisioned.
+
+Seen on an R36MAX on 4 December: the Games launcher starts an N64 game; after a
+reflash FireFly keeps its identity, the Stump keeps its setup, and announces
+work; the Update window shows the code verified. Not seen on a handheld: a Stump
+first set up on a later boot, then a reflash.
+
 ## 1.4.1 — 2026-11-27
 
 - **The dock has no plate behind it.** The rounded rectangle that sat
