@@ -174,11 +174,76 @@ def test_newest_tag_picks_highest_semver():
         os.chmod(fake_git, 0o755)
         out = drive('echo "newest=$(newest_tag)"', t, env={"PATH": gitdir + os.pathsep + os.environ["PATH"]}).stdout
         assert "newest=v0.10.0" in out, out
-
-
-
 if __name__ == "__main__":
     for name, fn in sorted(globals().items()):
         if name.startswith("test_"):
             fn()
     print("update: ok")
+
+
+RK_FINGERPRINT = os.path.join(OVERLAY, "usr", "local", "sbin", "rk-fingerprint")
+
+
+def _rkshell(root, body):
+    """A fake installed desktop with one .py of the given body; rk-fingerprint in place."""
+    rk = f"{root}/usr/lib/python3/dist-packages/rkshell"
+    os.makedirs(rk, exist_ok=True)
+    open(f"{rk}/desktop.py", "w").write(body)
+    os.makedirs(f"{root}/usr/local/sbin", exist_ok=True)
+    import shutil
+    shutil.copy(RK_FINGERPRINT, f"{root}/usr/local/sbin/rk-fingerprint")
+    os.makedirs(f"{root}/etc", exist_ok=True)
+    return rk
+
+
+def test_fingerprint_stable_and_sensitive():
+    with tempfile.TemporaryDirectory() as t:
+        rk = _rkshell(t, "A = 1\n")
+        a = subprocess.run(["python3", RK_FINGERPRINT, rk], capture_output=True, text=True).stdout.strip()
+        b = subprocess.run(["python3", RK_FINGERPRINT, rk], capture_output=True, text=True).stdout.strip()
+        assert a and a == b, (a, b)
+        open(f"{rk}/desktop.py", "w").write("A = 2\n")
+        c = subprocess.run(["python3", RK_FINGERPRINT, rk], capture_output=True, text=True).stdout.strip()
+        assert c != a, (a, c)
+        # a stray .pyc does not change the fingerprint
+        os.makedirs(f"{rk}/__pycache__", exist_ok=True)
+        open(f"{rk}/__pycache__/desktop.cpython-x.pyc", "wb").write(b"junk")
+        d = subprocess.run(["python3", RK_FINGERPRINT, rk], capture_output=True, text=True).stdout.strip()
+        assert d == c, (c, d)
+
+
+def test_doctor_ok_and_mismatch():
+    with tempfile.TemporaryDirectory() as t:
+        rk = _rkshell(t, "A = 1\n")
+        fp = subprocess.run(["python3", RK_FINGERPRINT, rk], capture_output=True, text=True).stdout.strip()
+        open(f"{t}/etc/os-release.rk", "w").write(f'RK_VERSION="1.4.1"\nRK_CODE_FINGERPRINT="{fp}"\n')
+        out = drive("doctor", t)
+        assert "integrity : ok" in out.stdout and out.returncode == 0, out.stdout
+        # the code drifts from what the stamp records -> mismatch, non-zero
+        open(f"{rk}/desktop.py", "w").write("A = 999\n")
+        out = drive("doctor", t)
+        assert "integrity : mismatch" in out.stdout and out.returncode == 1, out.stdout
+        # no fingerprint recorded (older build) -> not recorded, still zero exit
+        open(f"{t}/etc/os-release.rk", "w").write('RK_VERSION="1.4.1"\n')
+        out = drive("doctor", t)
+        assert "not recorded" in out.stdout and out.returncode == 0, out.stdout
+
+
+def test_set_release_key_records_fingerprint():
+    with tempfile.TemporaryDirectory() as t:
+        _rkshell(t, "A = 1\n")
+        open(f"{t}/etc/os-release.rk", "w").write('RK_VERSION="1.4.1"\n')
+        drive('set_release_key RK_CODE_FINGERPRINT abc123', t)
+        txt = open(f"{t}/etc/os-release.rk").read()
+        assert 'RK_CODE_FINGERPRINT="abc123"' in txt, txt
+        drive('set_release_key RK_CODE_FINGERPRINT def456', t)
+        txt = open(f"{t}/etc/os-release.rk").read()
+        assert 'def456' in txt and 'abc123' not in txt, txt
+
+
+def test_repair_refuses_non_release_version():
+    with tempfile.TemporaryDirectory() as t:
+        _rkshell(t, "A = 1\n")
+        open(f"{t}/etc/os-release.rk", "w").write('RK_VERSION="dev"\n')
+        out = drive("need_root() { :; }; online() { return 0; }; repair", t)
+        assert out.returncode != 0 and "nothing to repair" in (out.stdout + out.stderr).lower(), (out.stdout, out.stderr)

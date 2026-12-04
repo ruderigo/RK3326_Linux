@@ -20,6 +20,8 @@
 #   rk-update apply [--to TAG]       update (to the newest, or a given tag)
 #   rk-update packages               Debian's security updates only (apply does them too)
 #   rk-update rollback               restore the last backup
+#   rk-update doctor                 does the code match the version stamp?
+#   rk-update repair                 re-apply the installed version to heal a mismatch
 #   rk-update source official
 #   rk-update source fork  OWNER/REPO
 #   rk-update source url   URL [SHA256]
@@ -206,6 +208,20 @@ prune_backups() {   # keep the newest $KEEP_BACKUPS; "latest" points at the newe
 
 set_version() { sed -i "s/^RK_VERSION=.*/RK_VERSION=\"$1\"/" "$RELEASE"; }
 
+code_fp() {         # fingerprint of the desktop code at a given rkshell dir (default: installed)
+    python3 "$ROOT/usr/local/sbin/rk-fingerprint" "${1:-$PYDIR/rkshell}" 2>/dev/null
+}
+
+stamped_fp() { sed -n 's/^RK_CODE_FINGERPRINT="\?\([^"]*\)"\?/\1/p' "$RELEASE" 2>/dev/null | head -1; }
+
+set_release_key() { # set KEY="VAL" in os-release.rk, replacing the line or adding it
+    if grep -q "^$1=" "$RELEASE" 2>/dev/null; then
+        sed -i "s#^$1=.*#$1=\"$2\"#" "$RELEASE"
+    else
+        echo "$1=\"$2\"" >> "$RELEASE"
+    fi
+}
+
 is_version_ref() { case "${1#v}" in [0-9]*.[0-9]*.[0-9]*) return 0 ;; *) return 1 ;; esac; }
 
 restore() {     # put a backup back (rollback, or a failed update)
@@ -316,7 +332,12 @@ apply() {
     if ! install_soft "$dest"; then
         say "install failed; rolling back"; restore "$bk"; restart_desktop || true; die "rolled back"
     fi
+    if [ "$(code_fp "$PYDIR/rkshell")" != "$(code_fp "$dest/$SOFT_RKSHELL")" ]; then
+        say "the installed desktop does not match what was fetched; rolling back (nothing stamped)"
+        restore "$bk"; restart_desktop || true; die "rolled back"
+    fi
     is_version_ref "$to" && set_version "${to#v}"
+    set_release_key RK_CODE_FINGERPRINT "$(code_fp "$PYDIR/rkshell")"
     [ -n "$ROOT" ] || /usr/local/sbin/rk-sysconf >/dev/null 2>&1 || true     # the settings files that came with it
     say "running migrations..."
     /usr/local/sbin/rk-migrate run || say "a migration reported a problem (continuing)"
@@ -337,6 +358,22 @@ apply() {
         restore "$bk"; restart_desktop || true
         die "rolled back to $(installed_version)"
     fi
+}
+
+doctor() {          # is the code on this card the code its version claims? (no network)
+    local want have
+    want=$(stamped_fp); have=$(code_fp "$PYDIR/rkshell")
+    if [ -z "$want" ]; then echo "integrity : not recorded"; return 0; fi
+    if [ "$want" = "$have" ]; then echo "integrity : ok"; return 0; fi
+    echo "integrity : mismatch"; return 1
+}
+
+repair() {          # re-apply the installed version's code, to heal a stamped-but-stale card
+    need_root
+    local v; v=$(installed_version)
+    is_version_ref "$v" || die "the installed version ('$v') is not a release, so there is nothing to repair to"
+    say "re-applying v$v to heal the installed code..."
+    apply --to "v$v"
 }
 
 rollback() {
@@ -363,6 +400,7 @@ status() {
         echo "newest    : (offline)"
     fi
     echo "channel   : $(installed_channel)"
+    doctor
     echo "schema    : $(/usr/local/sbin/rk-migrate status 2>/dev/null | sed -n 's/schema recorded *: //p') of $(/usr/local/sbin/rk-migrate status 2>/dev/null | sed -n 's/schema available *: //p')"
 }
 
@@ -374,6 +412,8 @@ case "${1:-status}" in
     ping)     shift; ping "$@" ;;
     apply)    shift; apply "$@" ;;
     rollback) rollback ;;
+    doctor)   doctor ;;
+    repair)   repair ;;
     packages) packages ;;
     source)
         need_root

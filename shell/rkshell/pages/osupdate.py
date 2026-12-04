@@ -73,8 +73,14 @@ class OsUpdatePage(Page):
         if self.view == "running":
             job = OsUpdatePage.job
             return [("B", "back")] if job and job.done else [("B", "hide")]
+        if self.mismatch:
+            return [("A", "repair (re-install this version)"), ("Y", "undo last update"), ("B", "close")]
         rows = [("A", "security updates" if self.same else "update now"), ("Y", "undo last update"), ("B", "close")]
         return rows
+
+    @property
+    def mismatch(self):
+        return self.info.get("integrity") == "mismatch"
 
     def wants_back(self):
         return self.view == "running" and bool(OsUpdatePage.job and OsUpdatePage.job.done)
@@ -89,14 +95,16 @@ class OsUpdatePage(Page):
                 self.app.toast(f"The handheld was {verb}" if job.ok else "The update stopped", 5, error=not job.ok)
 
     def start(self, action):
-        if not self.app.system.online() and action == "apply":
+        if not self.app.system.online() and action in ("apply", "repair"):
             self.app.toast("Join Wi-Fi first", 4, error=True)
             return
 
         def go(pw):
             if not pw:
                 return
-            OsUpdatePage.job = (self.app.system.os_update if action == "apply" else self.app.system.os_rollback)(pw)
+            fn = {"apply": self.app.system.os_update, "rollback": self.app.system.os_rollback,
+                  "repair": self.app.system.os_repair}[action]
+            OsUpdatePage.job = fn(pw)
             OsUpdatePage.action, self.view, self.told = action, "running", False
 
         prompt = "This handheld's password"
@@ -113,6 +121,13 @@ class OsUpdatePage(Page):
             return
         if action == "b":
             self.app.pop()
+            return
+        if action == "a" and self.mismatch:
+            have = self.info.get("installed") or "this version"
+            self.app.confirm("Repair this handheld?",
+                             f"The code on this handheld does not match {have}. It re-installs {have} "
+                             "from the source. Your apps and data are untouched.",
+                             "Repair", lambda: self.start("repair"))
             return
         if action == "a":
             # say what is about to happen, from which version to which, before the password is asked
@@ -155,6 +170,11 @@ class OsUpdatePage(Page):
                 ("Updates from", source_name(i.get("source") or "official"), T.MUTED),
                 ("Channel", i.get("channel") or "—", T.MUTED),
                 ("State schema", i.get("schema") or "—", T.MUTED)]
+        integ = i.get("integrity")
+        if integ == "mismatch":
+            rows.append(("Integrity", "code does not match — press A to repair", T.ERROR))
+        elif integ == "ok":
+            rows.append(("Integrity", "verified", T.OK))
         for label, value, colour in rows:
             G.text(surf, f.mono, label, (x, y), T.MUTED)
             G.text(surf, f.mono, G.fit(f.mono, value, area.w - 230), (x + 200, y), colour)

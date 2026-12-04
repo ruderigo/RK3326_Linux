@@ -1178,7 +1178,7 @@ class System:
         has, without asking the network ("newest" comes from os_newest, which
         can take its time). The installed version is read from its file as
         well: it is shown whatever becomes of the rest."""
-        info = {"installed": "", "newest": "", "source": "", "channel": "", "schema": ""}
+        info = {"installed": "", "newest": "", "source": "", "channel": "", "schema": "", "integrity": ""}
         ok, out = run([RK_UPDATE, "status", "--local"], timeout=20)
         for line in out.splitlines() if ok else []:
             k, _, v = line.partition(":")
@@ -1205,6 +1205,9 @@ class System:
 
     def os_rollback(self, password):
         return OsUpdate(password, "rollback")
+
+    def os_repair(self, password):
+        return OsUpdate(password, "repair")
 
     def reset(self, kind, password=None):
         """Reset this handheld ("light" or "full"): an OsUpdate-like job; the
@@ -1662,7 +1665,7 @@ class DemoSystem(System):
         return self.set_sound_output(self._snd["mode"])
 
     def os_status(self):
-        return {"installed": "0.9.0", "newest": "", "source": "official (github.com/ruderigo/RK3326_Linux)", "channel": "os-update", "schema": "2 of 2"}
+        return {"installed": "0.9.0", "newest": "", "source": "official (github.com/ruderigo/RK3326_Linux)", "channel": "os-update", "schema": "2 of 2", "integrity": "ok"}
 
     def os_newest(self): return "v1.0.0"
     def os_installed(self): return "0.9.0"
@@ -1678,6 +1681,9 @@ class DemoSystem(System):
         return job
 
     def os_rollback(self, password):
+        return self.os_update(password)
+
+    def os_repair(self, password):
         return self.os_update(password)
 
     def reset(self, kind, password=None):
