@@ -15,6 +15,7 @@ MIGRATE = os.path.join(OVERLAY, "usr", "local", "sbin", "rk-migrate")
 MIG_DIR = os.path.join(OVERLAY, "usr", "lib", "rk", "migrations")
 MIG1 = os.path.join(MIG_DIR, "0001-state-to-data.sh")
 MIG2 = os.path.join(MIG_DIR, "0002-firefly-identity-to-data.sh")
+MIG7 = os.path.join(MIG_DIR, "0007-stump-on-data.sh")
 
 
 def run(cmd, env):
@@ -259,6 +260,44 @@ def test_newest_tag_picks_highest_semver():
         os.chmod(fake_git, 0o755)
         out = drive('echo "newest=$(newest_tag)"', t, env={"PATH": gitdir + os.pathsep + os.environ["PATH"]}).stdout
         assert "newest=v0.10.0" in out, out
+
+
+
+
+def test_stump_born_on_data_and_survives_reflash():
+    with tempfile.TemporaryDirectory() as t:
+        env = {"RK_ARK": f"{t}/home/ark", "RK_DATA": f"{t}/data/ark", "RK_ROMS": f"{t}/roms"}
+        # the Stump is not set up yet: 0007 pre-links its folders onto /data
+        assert run(["bash", MIG7], env).returncode == 0
+        assert os.path.islink(f"{t}/home/ark/Stump")
+        assert os.path.islink(f"{t}/home/ark/stump_r36max")
+        assert os.path.islink(f"{t}/roms/ports/stump_r36max")
+        # set up the Stump later: it writes through the link onto /data
+        os.makedirs(f"{t}/home/ark/stump_r36max", exist_ok=True)
+        open(f"{t}/home/ark/stump_r36max/cockpit_identity", "w").write("KEY-7")
+        assert os.path.isfile(f"{t}/data/ark/stump_r36max/cockpit_identity")
+        # a reflash wipes home, keeps /data; re-running relinks, identity kept
+        import shutil
+        shutil.rmtree(f"{t}/home/ark")
+        assert run(["bash", MIG7], env).returncode == 0
+        assert os.path.islink(f"{t}/home/ark/stump_r36max")
+        assert open(f"{t}/home/ark/stump_r36max/cockpit_identity").read() == "KEY-7"
+
+
+def test_stump_on_data_idempotent_and_sets_aside():
+    with tempfile.TemporaryDirectory() as t:
+        env = {"RK_ARK": f"{t}/home/ark", "RK_DATA": f"{t}/data/ark", "RK_ROMS": f"{t}/roms"}
+        # a Stump already on /data, and a different one made on home after a bad reflash
+        os.makedirs(f"{t}/data/ark/Stump"); open(f"{t}/data/ark/Stump/id", "w").write("ORIG")
+        os.makedirs(f"{t}/home/ark/Stump"); open(f"{t}/home/ark/Stump/id", "w").write("STRAY")
+        assert run(["bash", MIG7], env).returncode == 0
+        assert os.path.islink(f"{t}/home/ark/Stump")
+        assert open(f"{t}/home/ark/Stump/id").read() == "ORIG"            # the /data copy wins
+        aside = [d for d in os.listdir(f"{t}/data/ark") if d.startswith("Stump.set-aside-")]
+        assert aside and open(f"{t}/data/ark/{aside[0]}/id").read() == "STRAY"   # stray kept, not deleted
+        assert run(["bash", MIG7], env).returncode == 0                   # idempotent
+        assert os.path.islink(f"{t}/home/ark/Stump")
+
 if __name__ == "__main__":
     for name, fn in sorted(globals().items()):
         if name.startswith("test_"):
