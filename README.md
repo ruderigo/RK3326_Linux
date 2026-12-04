@@ -13,13 +13,13 @@ screen: a minimal Debian 13 (trixie) on the boot chain and kernels of
 gamepad-first desktop and FireFly, the Stump, Ember and the Provisioner built
 in, for teaching and authorised testing on your own equipment.
 
-> **Status: 1.4.1 runs on an R36MAX (type 1 board), tested through 2026-11-27. Seen on that handheld for 1.4.0 and 1.4.1: a newly flashed card starts with remote access (SSH) off, turning it on asks for a password first and SSH then answers; the low-battery service is running; the screen goes dark when idle and comes back on a button; the time zone changes the clock at once; the Update window shows both versions; Debian's security updates being applied; a light and a full reset (the Stump asks its setup again after a full one), and remote access turned on again after one; the battery warnings at 10% and at 5% and the power-off at 3%, on a battery run down for it; the dock without its plate. Every other handheld in [`docs/devices.md`](docs/devices.md) is checked by the build only; nobody has started the image on one yet.**
+> **Status: 1.5.0 runs on an R36MAX (type 1 board), tested through 2026-12-04. Seen on that handheld: a newly flashed card starts with remote access (SSH) off, turning it on asks for a password first and SSH then answers; the low-battery service is running; the screen goes dark when idle and comes back on a button; the time zone changes the clock at once; the Update window shows both versions; Debian's security updates being applied; a light and a full reset (the Stump asks its setup again after a full one), and remote access turned on again after one; the battery warnings at 10% and at 5% and the power-off at 3%, on a battery run down for it; the dock without its plate; the Games launcher starting an N64 game; the handheld checking its own code matches its version; and a reflash keeping FireFly's identity, the Stump's setup and its announces. Every other handheld in [`docs/devices.md`](docs/devices.md) is checked by the build only; nobody has started the image on one yet.**
 >
 > *Works on that handheld:* kernel 5.10, the screen, the desktop and its
 > pointer, a USB keyboard, Wi-Fi on an RT3070 dongle, SSH, the data
 > partition and RKSHARE, power-off and restart, charging, updating from
-> Settings, the screen's sleep, the time zone, both resets, the CH340 serial driver, the Provisioner, AppManager, the
-> FireFly, Stump and Ember apps, the volume keys, the speaker and 3.5 mm jack
+> Settings, the screen's sleep, the time zone, both resets, the CH340 serial driver, the Provisioner, AppManager, the Games
+> launcher, the FireFly, Stump and Ember apps, the volume keys, the speaker and 3.5 mm jack
 > switching, a USB microphone, and the Wi-Fi adapter-readiness check.
 >
 > *In the image but not yet tried on a handheld:* Wi-Fi dongles other than
@@ -30,7 +30,9 @@ in, for teaching and authorised testing on your own equipment.
 >
 > *Not tried at all:* any other handheld, the R36S included.
 >
-> *Known problems:* Ember makes no sound yet, and an app can leave the
+> *Known problems:* in a game the volume cannot be changed and sound does
+> not follow USB-C headphones plugged in after it starts; Ember makes no sound
+> yet; and an app can leave the
 > display's hardware cursor frozen over the desktop after it quits (a
 > restart clears it).
 >
