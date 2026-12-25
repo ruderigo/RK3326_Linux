@@ -4,7 +4,7 @@ What changed in each release, newest first. A handheld takes a new release
 from **Settings → Update this handheld**; what an update can and cannot
 replace is in [`docs/updates.md`](docs/updates.md).
 
-## Not released yet
+## 1.5.1 — 2026-12-25
 
 - **Folders on the dock.** The apps are in **CyberForest** (FireFly, Stump),
   **Music** (Ember, decks4all) and **Apps** (everything else), so a new app
@@ -13,7 +13,10 @@ replace is in [`docs/updates.md`](docs/updates.md).
   her own releases and updates it when she publishes a new one. Music goes in
   the `music` folder of `RKSHARE`.
 
-Not seen on a handheld yet.
+Seen on an R36MAX the same day: the folders; decks4all installed from
+AppManager, playing music, and quitting back to its folder. Not seen on a
+handheld: decks4all updating itself to a newer release, as 1.6.2 is still
+its latest. The two known faults in Games listed under 1.5.0 remain.
 
 ## 1.5.0 — 2026-12-04
 
