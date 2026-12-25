@@ -80,10 +80,13 @@ in, for teaching and authorised testing on your own equipment.
   (see [The card](#the-card)).
 - Shows its own picture at switch-on, in every panel's size.
 
-On the dock as well: **FireFly**, **Stump** and **Ember** — our own apps,
-built into the image. FireFly and Ember are ready on a fresh card; the Stump
+The apps are in folders at the end of the dock: **CyberForest** (FireFly and
+the Stump), **Music** (Ember and decks4all) and **Apps** (everything else).
+**FireFly**, **Stump** and **Ember** are our own, built into the image. FireFly and Ember are ready on a fresh card; the Stump
 asks a few questions the first time you open it. With them, the
-**Provisioner** (flashes ESP32 boards). **AppManager** updates these, and
+**Provisioner** (flashes ESP32 boards). **decks4all**, Kim Schultz's DJ
+player, is installed from AppManager and follows her own releases.
+**AppManager** updates these, and
 installs any other app from a package, a `.zip` copied to the card: an app
 is added, updated or removed without the system changing. That, and the
 **Sound** window (jack, USB audio, a mic recorder), are in
@@ -349,6 +352,7 @@ first), then for the handheld's password. The handheld restarts at the end.
 | FireFly's identity and messages | kept | erased: FireFly makes a new identity |
 | The Stump's setup | kept | erased: it asks its questions again |
 | Apps installed from a package | kept | removed (their `.zip` files stay) |
+| decks4all, its settings, cues and grids | kept | erased: AppManager installs it again |
 | Saved scans, files given to apps, the terminal's history | kept | erased |
 | The system, its version, FireFly, Ember, the Provisioner, the heavy tools | kept | kept |
 | Everything on RKSHARE: games, saves, BIOS files, packages | kept | kept |

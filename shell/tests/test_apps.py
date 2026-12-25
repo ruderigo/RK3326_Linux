@@ -94,6 +94,56 @@ with tempfile.TemporaryDirectory() as d:
     p, log = provisioner(d, [])
     assert p.returncode == 1 and "could not find a Provisioner release" in p.stdout and "curl" not in log, p.stdout
 
+# decks4all: the newest release of its author's repository, by GitHub's
+# "latest release" link; an update keeps data/, and a bad download changes nothing.
+def decks4all(d, tag, command=("install", "decks4all"), machine=183, asset=True):
+    import struct, zipfile
+    version = tag.lstrip("v")
+    os.makedirs(f"{d}/release", exist_ok=True)
+    if asset:
+        with zipfile.ZipFile(f"{d}/release/decks4all-{version}-PortMaster.zip", "w") as z:
+            z.writestr("decks4all.sh", "portmaster's launcher")
+            z.writestr("decks4all/decks4all.aarch64", b"\x7fELF" + bytes(14) + struct.pack("<H", machine) + version.encode())
+            z.writestr("decks4all/LICENSE", "GPL")
+    open(f"{d}/ip", "w").write("#!/bin/sh\necho 'default via 10.0.0.1 dev wlan0'\n")
+    open(f"{d}/git", "w").write("#!/bin/sh\n")
+    # curl -fsSLI ... URL: where "latest release" leads; curl -fsSL URL -o FILE: the asset
+    end = f"https://github.com/kimschultzdev/decks4all/releases/tag/{tag}" if tag else "https://github.com/kimschultzdev/decks4all/releases"
+    open(f"{d}/curl", "w").write(f"""#!/bin/sh
+case "$*" in
+  *kimschultzdev/decks4all/releases/latest*) printf %s "{end}" ;;
+  *releases/download*) echo "curl $2" >> {d}/LOG; cp "{d}/release/$(basename "$2")" "$4" 2>/dev/null || exit 22 ;;
+  *) exit 22 ;;
+esac
+""")
+    for tool in ("ip", "git", "curl"):
+        os.chmod(f"{d}/{tool}", 0o755)
+    p = subprocess.run(["bash", RK_APPS, *command], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+                       env=dict(os.environ, PATH=d + ":" + os.environ["PATH"], HOME=d, RK_DATA=f"{d}/data"))
+    return p, (open(f"{d}/LOG").read() if os.path.exists(f"{d}/LOG") else "")
+
+
+with tempfile.TemporaryDirectory() as d:
+    home, exe = f"{d}/data/decks4all", f"{d}/data/decks4all/app/decks4all.aarch64"
+    p, _ = decks4all(d, "1.6.2", command=("versions",))
+    assert "decks4all|decks4all|-|1.6.2\n" in p.stdout, p.stdout
+    p, log = decks4all(d, "v1.6.1")
+    assert p.returncode == 0 and "decks4all is now 1.6.1" in p.stdout, p.stdout
+    assert "/releases/download/v1.6.1/decks4all-1.6.1-PortMaster.zip" in log, log     # the tag as it is, the file without its v
+    assert os.access(exe, os.X_OK) and os.readlink(f"{home}/start") == "/usr/local/bin/rk-decks4all"
+    open(f"{home}/data/settings.conf", "w").write("hers")
+    p, _ = decks4all(d, "1.6.2", command=("versions",))
+    assert "decks4all|decks4all|1.6.1|1.6.2\n" in p.stdout, p.stdout
+    p, _ = decks4all(d, "1.6.2", command=("update", "decks4all"))
+    assert p.returncode == 0 and open(exe, "rb").read().endswith(b"1.6.2"), p.stdout
+    assert open(f"{home}/data/settings.conf").read() == "hers"
+    # a build for another processor, a release without its file yet, no release: the one here stays
+    for tag, how, said in (("1.7.0", {"machine": 62}, "not for this handheld"), ("1.8.0", {"asset": False}, "nothing was changed"),
+                           ("", {"asset": False}, "could not find a decks4all release")):
+        p, _ = decks4all(d, tag, command=("update", "decks4all"), **how)
+        assert p.returncode == 1 and said in p.stdout, p.stdout
+        assert open(exe, "rb").read().endswith(b"1.6.2") and sorted(os.listdir(home)) == ["app", "data", "start"], os.listdir(home)
+
 # ---------------------------------------------------------------- packages
 # An app that is not the system's comes as a package: a .zip with VERSION,
 # deploy/install.sh and deploy/<id>.json. rk-pkg lists the ones in the

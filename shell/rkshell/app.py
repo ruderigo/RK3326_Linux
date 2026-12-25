@@ -2,7 +2,8 @@
 
 On the desktop, left and right move along the dock and A opens what is under
 the cursor: one of the system's own windows (Files, Network, Devices,
-Settings) or an installed app. A window covers the desktop; B closes it.
+Settings) or a folder of apps (pages/folder.py: CyberForest, Music, Apps),
+where A opens the app. A window covers the desktop; B closes it.
 Windows can push screens (menus, the keyboard) on a stack; B closes the top
 one first.
 
@@ -26,11 +27,12 @@ from . import theme as T
 from .desktop import Dock, Wallpaper
 from .pages.devices import DevicesPage
 from .pages.files import FilesPage
+from .pages.folder import FolderPage, folders
 from .pages.games import GamesPage
 from .pages.network import NetworkPage
 from .pages.scan import ScanPage
 from .pages.stumpsetup import StumpSetupPage
-from .pages.apps import AppsPage
+from .pages.apps import INSTALLS, AppsPage
 from .pages.sound import SoundPage
 from .pages.arsenal import ArsenalPage
 from .pages.survey import SurveyPage
@@ -70,11 +72,14 @@ class App:
 
     def fill_dock(self):
         items = [{"name": w.title, "icon": w.icon, "ready": True, "window": w} for w in WINDOWS]
-        # an app entry named like one of the desktop's own windows is that
-        # window's helper (Games' entry says how RetroArch starts): one icon, the window's
+        self.dock.set(items + folders(self.dock_apps()))
+
+    def dock_apps(self):
+        """The apps that have a dock entry, for the folders. An entry named like
+        one of the desktop's own windows is that window's helper (Games' entry
+        says how RetroArch starts): one icon, the window's."""
         own = {w.title for w in WINDOWS}
-        items += sorted((a for a in self.system.apps() if a["name"] not in own), key=lambda a: (a.get("group", ""), a["name"]))
-        self.dock.set(items)
+        return [a for a in self.system.apps() if a["name"] not in own]
 
     # --------------------------------------------------------- navigation
     @property
@@ -135,17 +140,23 @@ class App:
         if "window" in item:
             self.window = item["window"](self)
             self.window.enter()
+        elif "folder" in item:
+            self.window = FolderPage(self, item["name"])
+            self.window.enter()
         elif item.get("needs_setup") and item.get("setup") in SETUPS:
+            folder = self.window if isinstance(self.window, FolderPage) else None
             self.window = SETUPS[item["setup"]](self)        # its own setup first, asked here
+            self.window.back_to = folder                    # closing it goes back to the folder it was opened in
             self.window.enter()
         elif not item.get("ready") and not item.get("_rechecked"):
             # it may have been installed since the dock was filled (from a
             # terminal, or by another window's setup): look again before saying no
             self.fill_dock()
-            fresh = next((i for i in self.dock.items if i.get("name") == item["name"] and "window" not in i), None)
+            fresh = next((i for i in self.dock_apps() if i["name"] == item["name"]), None)
             self.open(dict(fresh or item, _rechecked=True))
         elif not item.get("ready"):
-            self.toast(f"{item['name']} is not installed yet", error=True)
+            self.toast(f"{item['name']} is not installed yet" + (": open AppManager and press A on it"
+                       if item["name"].lower() in INSTALLS else ""), 5, error=True)
         elif item.get("exec"):
             self.launch, self.launch_item = item["exec"], item
         else:
@@ -204,7 +215,9 @@ class App:
         elif self.window:
             if action == "b" and not self.window.wants_back():
                 getattr(self.window, "leave", lambda: None)()
-                self.window = None
+                self.window = getattr(self.window, "back_to", None)
+                if self.window:
+                    self.window.enter()
             else:
                 self.window.handle(action)
         elif action in ("left", "right"):

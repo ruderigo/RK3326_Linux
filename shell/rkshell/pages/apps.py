@@ -1,8 +1,8 @@
 """AppManager: the apps on this handheld, their versions, their updates, and
 installing an app from a package.
 
-Two kinds of app are listed. The system's own (FireFly, Stump, Ember, the
-Provisioner): their versions here and the newest ones, and their updates.
+Two kinds of app are listed. The ones the system knows (FireFly, Stump, Ember,
+the Provisioner, decks4all): their versions here and the newest ones, and their updates.
 And apps from packages: a .zip put in /data/ark/packages is listed with its
 name and version, A installs it (or a newer one over the one installed), Y
 removes it. A package changes nothing in the system: it is to this handheld
@@ -10,9 +10,9 @@ what a program's installer is to a computer.
 
 An update runs the app's own installer (through rk-apps), so its data and
 settings are kept as that installer keeps them. FireFly and the Stump come
-from the main branch of their repositories, Ember and the Provisioner from
-their newest release. The Provisioner can also be installed from here when a
-card does not have it (one updated from before the image carried it). A
+from the main branch of their repositories, the others from their newest
+release: decks4all from its author's own. The Provisioner and decks4all can
+also be installed from here when a card does not have them. A
 package's own installer does its work too; nothing checks a package, so the
 window says where it comes from and asks before running it.
 The handheld's password is asked because the installers need root for a few
@@ -29,7 +29,7 @@ from ..widgets import Keyboard
 from .base import Page
 
 # apps that need no setup of their own: A on their row installs them when the card has none
-INSTALLS = ("provisioner",)
+INSTALLS = ("provisioner", "decks4all")
 PACKAGES = "/share/packages" if os.path.isdir("/share/packages") else "/data/ark/packages"
 # (while it runs, when it worked) for what a job is doing
 WORDS = {"update": ("Updating {}", "{} is up to date"), "install": ("Installing {}", "{} is installed"),

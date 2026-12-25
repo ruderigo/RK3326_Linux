@@ -51,7 +51,7 @@ SYSTEM_DOCK = os.environ.get("RK_PKG_SYSTEM_DOCK", "/usr/share/rk/apps")
 ROOT_DIRS = [d for d in os.environ.get(
     "RK_PKG_ROOT_DIRS", "/usr/local/sbin:/usr/local/bin:/etc/sudoers.d:/etc/udev/rules.d").split(":") if d]
 # the apps the system installs itself (rk-apps): a package may not take their names
-RESERVED = {"firefly", "stump", "ember", "provisioner", "games", "all"}
+RESERVED = {"firefly", "stump", "ember", "provisioner", "decks4all", "games", "all"}
 
 ID_RE = re.compile(r"^[a-z0-9][a-z0-9._-]{0,40}$")
 VERSION_RE = re.compile(r"^[0-9][0-9A-Za-z.+~-]{0,40}$")
