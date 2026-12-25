@@ -1,11 +1,15 @@
-# The dock apps: FireFly, Stump, Ember, Provisioner
+# The dock apps: FireFly, Stump, Ember, decks4all, Provisioner
 
 > Making an app of your own? The builder's contract is in
-> [`building-apps.md`](building-apps.md). This page is about using these four, and about installing others.
+> [`building-apps.md`](building-apps.md). This page is about using these, and about installing others.
 
 > Video and Games (mpv and RetroArch) are in [`media.md`](media.md).
 
-These are your own programs ported onto the desktop. Since 1.1.0 they
+They are in folders on the dock: **CyberForest** (FireFly, Stump), **Music**
+(Ember, decks4all) and **Apps** (the Provisioner, and what you install from a
+package).
+
+All but decks4all are your own programs ported onto the desktop. Since 1.1.0 they
 are in the image: a freshly flashed card has Ember and FireFly ready on the
 dock, and the Stump's files in place with only its setup left to answer (see
 below). The Provisioner joined them in 1.2.0. Each is a full-screen app: when you open it the desktop steps aside
@@ -16,7 +20,7 @@ helps with all of them. A card that came from an older image and has since been
 updated may still show one as **(not installed)**; fetch it over Wi-Fi from
 the Terminal:
 
-    rk-apps install all        # or: ember | firefly | stump | provisioner
+    rk-apps install all        # or: ember | firefly | stump | provisioner | decks4all
     rk-apps status
 
 ## Ember — analog pads and a vocoder
@@ -27,6 +31,22 @@ image. Audio comes out of the USB-C port (the jack's left channel is a
 hardware fault on this handheld). To rebuild from source instead:
 `sudo apt install build-essential libsdl2-dev libsdl2-ttf-dev libasound2-dev`
 then run its `Ember.sh`, which compiles once.
+
+## decks4all — a two-deck DJ player
+
+By **Kim Schultz** ([kimschultzdev/decks4all](https://github.com/kimschultzdev/decks4all),
+GPL-3): beat-synced decks, key lock, loops, effects on the sticks. It is not
+in the image. Open **AppManager**, go to its row and press A, on Wi-Fi (or
+`rk-apps install decks4all`). What arrives is her own release, unchanged; when
+she publishes a new one, AppManager shows it and A updates it.
+
+- **Music** goes in the `music` folder of `RKSHARE`, the part of the card a
+  computer shows. The player can also browse the rest of the card.
+- **SELECT+START** quits. Her full list of controls is `CONTROLS.md`, beside
+  the program in `/data/ark/decks4all/app`.
+- Its settings, cues and beat grids are in `/data/ark/decks4all/data`: an
+  update and a reflash keep them, a full reset erases them and the app.
+- If something is wrong, `/data/ark/decks4all/log.txt` is the file she asks for.
 
 ## FireFly — messages over LoRa and Wi-Fi
 
@@ -70,7 +90,7 @@ Terminal: `bash ~/R36MAX-Stump/handheld/install.sh`.
 
 ## Provisioner — the board bench
 
-**Workshop → Provisioner** on the dock. It flashes ESP32 boards, makes a
+**Apps → Provisioner** on the dock. It flashes ESP32 boards, makes a
 Stump on a board, and puts packs on it. It does not install or update the
 apps on this handheld: the AppManager window below does that.
 
@@ -91,12 +111,13 @@ apps on this handheld:
 
 ![The AppManager window](apps-window.png)
 
-**The four above** show their version here and the newest one, and A updates
+**The apps above** show their version here and the newest one, and A updates
 one. An update runs the app's own installer, so its data and settings are
 kept as that installer keeps them. FireFly and the Stump are taken from the
 `main` branch of their repositories (their GitHub releases lag behind); Ember
 from its latest release, since its binary is only built for releases; the
-Provisioner from its newest release, pre-releases included. The window
+Provisioner from its newest release, pre-releases included; decks4all from the
+latest release of its author's repository. The window
 asks for this handheld's password, for the installers' root steps.
 
 FireFly has two sources. **stable** is its published repository
@@ -105,12 +126,12 @@ a new version lands first. Press Y on FireFly's row to switch; the row shows
 which one is in use, and the choice is kept in `~/.config/rk-apps`.
 
 The same from a terminal: `rk-apps versions`,
-`rk-apps update firefly|stump|ember|provisioner|all` and
+`rk-apps update firefly|stump|ember|provisioner|decks4all|all` and
 `rk-apps source firefly stable|sandbox`.
 
 ### Any other app: from a package
 
-An app that is not one of those four is installed from a **package**, the
+An app that is not one of those is installed from a **package**, the
 way a program is installed on a computer from its installer file. The
 system is not changed by it and its version stays what it was.
 

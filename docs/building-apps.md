@@ -29,7 +29,7 @@ this particular screen and sharing this particular hardware.
 ## The dock entry
 
 The desktop reads every `*.json` file in these two folders and makes one dock
-icon per file:
+entry per file, shown inside one of the dock's folders (`group`, below):
 
 - `/usr/share/rk/apps/` — baked into the image (this repo's
   `overlay/usr/share/rk/apps/`).
@@ -39,7 +39,7 @@ icon per file:
 A minimal entry is a name and a program:
 
 ```json
-{"name": "FireFly", "icon": "firefly", "group": "Comms",
+{"name": "FireFly", "icon": "firefly", "group": "CyberForest",
  "about": "Messages over LoRa and Wi-Fi",
  "exec": ["/home/ark/firefly/deploy/FireFly.sh"]}
 ```
@@ -49,7 +49,7 @@ A minimal entry is a name and a program:
 | `name` | yes | Shown on the dock and in windows. |
 | `exec` | yes | The program and its arguments, as a list. The desktop runs it directly (no shell), waits for it, and returns to the dock when it exits. `exec[0]` is an absolute path or a command on `PATH`. |
 | `icon` | no | One of the built-in [glyphs](#icons). Anything else (or omitted) shows the first letter of the name. |
-| `group` | no | Groups and sorts the dock (`"Comms"`, `"Audio"`, …). |
+| `group` | no | The dock folder the app is in. `"Music"` (or `"Audio"`): **Music**. `"CyberForest"`: **CyberForest**, for FireFly and the Stump. Anything else, or none: **Apps**. |
 | `about` | no | One line, shown with the entry. |
 | `before` / `after` | no | A command (as a list) run just before the app starts and just after it exits. See [coexistence](#coexistence). |
 | `mouse` | no | `false`: the left stick is not a mouse while this app runs. See [the pointer](#the-pointer). |
@@ -265,7 +265,7 @@ actually in place.
 ## Icons
 
 `icon` picks a vector glyph drawn by the desktop. The ones that suit apps are
-`firefly`, `stump`, `ember`, `sound` and `chip` (a generic one); the rest
+`firefly`, `stump`, `ember`, `decks`, `sound` and `chip` (a generic one); the rest
 (`radar`, `survey`, `files`, `network`, `devices`, `settings`, `terminal`,
 `update`) belong to the built-in windows. Any unknown name falls back to the
 first letter of the app's name, which is a fine placeholder.
@@ -433,7 +433,7 @@ What happens when someone presses A on your package:
 1. The `.zip` is checked before anything is unpacked: the three files are
    there, the version is a version, the dock entry has `name` and `exec`, the
    id is not one of the system's (`firefly`, `stump`, `ember`,
-   `provisioner`, or an entry the image carries), no file points outside the
+   `provisioner`, `decks4all`, or an entry the image carries), no file points outside the
    package, and there are no symbolic links. At most 300 MB unpacked.
 2. The window says where the package comes from and, when your installer
    mentions `sudo`, a sudoers file or `/usr/local/sbin`, that it has steps

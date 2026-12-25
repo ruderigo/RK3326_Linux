@@ -4,6 +4,17 @@ What changed in each release, newest first. A handheld takes a new release
 from **Settings → Update this handheld**; what an update can and cannot
 replace is in [`docs/updates.md`](docs/updates.md).
 
+## Not released yet
+
+- **Folders on the dock.** The apps are in **CyberForest** (FireFly, Stump),
+  **Music** (Ember, decks4all) and **Apps** (everything else), so a new app
+  fills a folder instead of making the dock longer.
+- **decks4all**, Kim Schultz's two-deck DJ player. AppManager installs it from
+  her own releases and updates it when she publishes a new one. Music goes in
+  the `music` folder of `RKSHARE`.
+
+Not seen on a handheld yet.
+
 ## 1.5.0 — 2026-12-04
 
 - **Games.** A launcher of its own on the dock: it scans the roms folders,

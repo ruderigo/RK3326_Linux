@@ -31,7 +31,7 @@ SETTINGS = ["etc/NetworkManager/system-connections/Home.nmconnection", "etc/Netw
 APP_DATA = ["data/ark/.firefly/identity", "data/ark/.firefly/messages.db", "data/ark/.reticulum/config",
             "data/ark/Stump/stump_pc.py", "data/ark/Stump/stop-stump.sh", "home/ark/stump_r36max/stump_r36max_engine",
             "data/ark/roms-stump_r36max/drop/a-file", "data/ark/apps/recon.json", "data/ark/apps/.packages/recon.json",
-            "data/ark/scans/home-20261120.txt", "data/ark/inbox/provisioner/fw.bin", "home/ark/.bash_history",
+            "data/ark/scans/home-20261120.txt", "data/ark/decks4all/data/settings.conf", "data/ark/inbox/provisioner/fw.bin", "home/ark/.bash_history",
             "home/ark/.cache/rk-video/last.log", "etc/systemd/system/stump-ark.service",
             "home/ark/.config/systemd/user/stump.service"]
 KEPT = ["data/ark/firefly/deploy/FireFly.sh", "data/ark/firefly/venv/bin/python", "data/ark/R36MAX-Stump/handheld/install.sh",

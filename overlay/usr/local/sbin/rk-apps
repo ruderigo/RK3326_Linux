@@ -1,17 +1,17 @@
 #!/bin/bash
-# The dock apps (Ember, FireFly, Stump, the Provisioner): fetch them, see
+# The dock apps (Ember, FireFly, Stump, the Provisioner, decks4all): fetch them, see
 # their versions, update them. Over Wi-Fi, into /home/ark where the dock's
 # launchers look. The AppManager window on the dock runs this.
 #
-# These four are the apps the system carries. Any other app comes as a
+# These are the apps the system knows by name. Any other app comes as a
 # package (a .zip in /data/ark/packages) and is handled by rk-pkg, which
 # the last three commands below pass on to: installing one changes nothing
 # in the system.
 #
 #   rk-apps status                     what is installed
 #   rk-apps versions                   installed and newest version of each
-#   rk-apps install ember|firefly|stump|provisioner|all     (from each one's latest release)
-#   rk-apps update ember|firefly|stump|provisioner|all
+#   rk-apps install ember|firefly|stump|provisioner|decks4all|all     (from each one's latest release)
+#   rk-apps update ember|firefly|stump|provisioner|decks4all|all
 #   rk-apps source firefly|stump stable|sandbox  where FireFly/Stump updates come from
 #   rk-apps packages                   the packages found, and the apps installed from one
 #   rk-apps package-install FILE|ID    install or update an app from its package
@@ -20,7 +20,8 @@
 # An update takes FireFly and the Stump from the main branch of their
 # repositories (their GitHub releases lag behind), and Ember and the
 # Provisioner from their newest release (Ember's binary is only built for
-# releases; the Provisioner's release carries its firmware). Each app's own installer
+# releases; the Provisioner's release carries its firmware). decks4all is Kim
+# Schultz's: it comes from the newest release of her repository. Each app's own installer
 # does the work, so its data and settings are kept as that installer keeps
 # them.
 #
@@ -30,6 +31,7 @@
 set -u
 say() { echo "rk-apps: $*"; }
 H="${HOME:-/home/ark}"
+DATA="${RK_DATA:-/data/ark}"
 online() { ip route 2>/dev/null | grep -q '^default'; }
 
 # the checks made before anything is fetched: room, memory (see the file)
@@ -48,6 +50,8 @@ room_for() {        # room_for APP [update]
         stump)          mb=250; mem=60 ;;
         stump-update)   mb=40;  mem=60 ;;       # a few MB of files, and room to work in
         provisioner|provisioner-update) mb=90 ;; # the release, unpacked, and its copy in the home folder
+        decks4all|decks4all-update)             # a few MB, on the data partition
+            rk_need_space 25 "$DATA" "$1"; return ;;
         *)              return 0 ;;
     esac
     rk_need_space "$mb" "$(readlink -f "$H" 2>/dev/null || echo "$H")" "$1" || return 1
@@ -160,6 +164,61 @@ install_provisioner() {     # also its update: the installer keeps what it shoul
     say "The Provisioner is now $(head -1 "$PROVISIONER_APP/VERSION" 2>/dev/null)."
 }
 
+# decks4all, Kim Schultz's DJ player (GPL-3). Her releases carry a build for
+# these handhelds, packed for PortMaster: the program is taken from it as it
+# is, and rk-decks4all starts it in PortMaster's place. GitHub's "latest
+# release" says which is newest, not the tags: an early one is numbered 1.414,
+# which sorts above 1.6.2. Everything is in one folder on the data partition:
+# app/ is replaced by an update, data/ (settings, cues, grids) never is.
+DECKS_REPO=kimschultzdev/decks4all
+DECKS_DIR="$DATA/decks4all"
+latest_tag() {      # the tag the "latest release" link of repo $1 leads to
+    curl -fsSLI -m 10 -o /dev/null -w '%{url_effective}' "https://github.com/$1/releases/latest" 2>/dev/null |
+        sed -n 's#.*/tag/\([0-9A-Za-z._-]*\)$#\1#p'
+}
+install_decks4all() {       # also its update
+    local tag v tmp new
+    tag=$(latest_tag "$DECKS_REPO"); v=${tag#v}
+    [ -n "$v" ] || { say "could not find a decks4all release."; return 1; }
+    say "Fetching decks4all $v from github.com/$DECKS_REPO..."
+    tmp=$(rk_tmpdir rk-decks4all)
+    if ! curl -fsSL "https://github.com/$DECKS_REPO/releases/download/$tag/decks4all-$v-PortMaster.zip" -o "$tmp/d.zip"; then
+        say "release $v has no build for this handheld yet, or the download failed: nothing was changed."; rm -rf "$tmp"; return 1
+    fi
+    # whole (the zip's own checksums), and a program for this processor
+    if ! python3 -I - "$tmp" <<'PY'
+import os, struct, sys, zipfile
+tmp = sys.argv[1]
+try:
+    z = zipfile.ZipFile(os.path.join(tmp, "d.zip"))
+    if z.testzip() is None:
+        z.extractall(os.path.join(tmp, "x"))
+        with open(os.path.join(tmp, "x", "decks4all", "decks4all.aarch64"), "rb") as f:
+            head = f.read(20)
+        if head[:4] == b"\x7fELF" and struct.unpack("<H", head[18:20])[0] == 183:
+            sys.exit(0)
+except (OSError, zipfile.BadZipFile, struct.error):
+    pass
+sys.exit(1)
+PY
+    then
+        say "the download is damaged or not for this handheld: nothing was changed."; rm -rf "$tmp"; return 1
+    fi
+    new="$DECKS_DIR/app.new"
+    mkdir -p "$DECKS_DIR/data" && rm -rf "$new" "$DECKS_DIR/app.old" && cp -r "$tmp/x/decks4all" "$new" &&
+        chmod 755 "$new/decks4all.aarch64" && echo "$v" > "$new/VERSION" || {
+        say "could not write to $DECKS_DIR: nothing was changed."; rm -rf "$tmp" "$new"; return 1; }
+    rm -rf "$tmp"
+    [ ! -d "$DECKS_DIR/app" ] || mv "$DECKS_DIR/app" "$DECKS_DIR/app.old"
+    if ! mv "$new" "$DECKS_DIR/app"; then
+        [ ! -d "$DECKS_DIR/app.old" ] || mv "$DECKS_DIR/app.old" "$DECKS_DIR/app"
+        say "could not put the new version in place."; return 1
+    fi
+    rm -rf "$DECKS_DIR/app.old"
+    ln -sfn /usr/local/bin/rk-decks4all "$DECKS_DIR/start"
+    say "decks4all is now $v."
+}
+
 # ------------------------------------------------------------ versions
 RAW=https://raw.githubusercontent.com/ruderigo
 # FireFly and Stump each have two repositories: the published one, and the
@@ -188,8 +247,7 @@ set_conf() {        # set KEY=VALUE in CONF, keeping the other keys
 }
 py_version() { sed -n 's/^__version__ *= *"\([^"]*\)".*/\1/p' | head -1; }
 ember_latest() {    # the tag the "latest release" link leads to, without its v
-    curl -fsSLI -m 10 -o /dev/null -w '%{url_effective}' https://github.com/ruderigo/Ember/releases/latest 2>/dev/null |
-        sed -n 's#.*/tag/v\{0,1\}##p'
+    latest_tag ruderigo/Ember | sed 's/^v//'
 }
 versions() {        # one line each: id|name|installed|newest|source   ("-" not installed, "?" not known)
     local i a
@@ -207,6 +265,10 @@ versions() {        # one line each: id|name|installed|newest|source   ("-" not 
     i=$(head -1 "$PROVISIONER_APP/VERSION" 2>/dev/null)
     [ -x "$PROVISIONER_APP/RK3326_Provisioner.sh" ] || i=-
     echo "provisioner|Provisioner|${i:-?}|$(a=$(provisioner_latest); echo "${a:-?}")"
+    i=$(head -1 "$DECKS_DIR/app/VERSION" 2>/dev/null)
+    [ -x "$DECKS_DIR/app/decks4all.aarch64" ] || i=-
+    a=$(latest_tag "$DECKS_REPO"); a=${a#v}
+    echo "decks4all|decks4all|${i:-?}|${a:-?}"
 }
 
 # ------------------------------------------------------------- updates
@@ -254,7 +316,7 @@ update_stump() {
 
 status() {
     for f in "$H/ports/Ember.sh:Ember" "$H/firefly/deploy/FireFly.sh:FireFly" "$H/R36MAX-Stump/handheld/LaBuche_Stump.sh:Stump" \
-             "$PROVISIONER_APP/RK3326_Provisioner.sh:Provisioner"; do
+             "$PROVISIONER_APP/RK3326_Provisioner.sh:Provisioner" "$DECKS_DIR/app/decks4all.aarch64:decks4all"; do
         p=${f%%:*}; n=${f##*:}
         [ -x "$p" ] && echo "$n installed" || echo "$n absent"
     done
@@ -277,9 +339,10 @@ case "$cmd" in
             firefly) room_for firefly && install_firefly || rc=1 ;;
             stump) room_for stump && clone_stump || rc=1 ;;
             provisioner) room_for provisioner && install_provisioner || rc=1 ;;
-            all) for a in ember firefly stump provisioner; do room_for "$a" || rc=1; done
-                 [ "$rc" -ne 0 ] || { install_ember || rc=1; install_firefly || rc=1; clone_stump || rc=1; install_provisioner || rc=1; } ;;
-            *) echo "usage: rk-apps install ember|firefly|stump|provisioner|all" >&2; exit 2 ;;
+            decks4all) room_for decks4all && install_decks4all || rc=1 ;;
+            all) for a in ember firefly stump provisioner decks4all; do room_for "$a" || rc=1; done
+                 [ "$rc" -ne 0 ] || { install_ember || rc=1; install_firefly || rc=1; clone_stump || rc=1; install_provisioner || rc=1; install_decks4all || rc=1; } ;;
+            *) echo "usage: rk-apps install ember|firefly|stump|provisioner|decks4all|all" >&2; exit 2 ;;
         esac
         exit "$rc" ;;
     versions) versions ;;
@@ -299,11 +362,12 @@ case "$cmd" in
             firefly) room_for firefly update && update_firefly || rc=1 ;;
             stump) room_for stump update && update_stump || rc=1 ;;
             provisioner) room_for provisioner update && install_provisioner || rc=1 ;;
-            all) for a in ember firefly stump provisioner; do room_for "$a" update || rc=1; done
-                 [ "$rc" -ne 0 ] || { install_ember || rc=1; update_firefly || rc=1; update_stump || rc=1; install_provisioner || rc=1; } ;;
-            *) echo "usage: rk-apps update ember|firefly|stump|provisioner|all" >&2; exit 2 ;;
+            decks4all) room_for decks4all update && install_decks4all || rc=1 ;;
+            all) for a in ember firefly stump provisioner decks4all; do room_for "$a" update || rc=1; done
+                 [ "$rc" -ne 0 ] || { install_ember || rc=1; update_firefly || rc=1; update_stump || rc=1; install_provisioner || rc=1; install_decks4all || rc=1; } ;;
+            *) echo "usage: rk-apps update ember|firefly|stump|provisioner|decks4all|all" >&2; exit 2 ;;
         esac
         exit "$rc" ;;
-    *) echo "usage: rk-apps status | versions | install APP | update APP   (APP: ember firefly stump provisioner all)" >&2
+    *) echo "usage: rk-apps status | versions | install APP | update APP   (APP: ember firefly stump provisioner decks4all all)" >&2
        echo "       rk-apps packages | package-install FILE|ID | package-remove ID" >&2; exit 2 ;;
 esac

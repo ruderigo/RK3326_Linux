@@ -1,0 +1,30 @@
+#!/bin/bash
+# rk-decks4all: start decks4all (Kim Schultz's two-deck DJ player) on this system.
+#
+# decks4all is made for PortMaster, whose launcher finds the pad, the music
+# and the settings for it. PortMaster is not here, so this does that part.
+# The program itself is hers, untouched: rk-apps puts her newest release in
+# /data/ark/decks4all/app, and /data/ark/decks4all/start leads here.
+#
+#   music      the "music" folder of RKSHARE (a computer shows it), or its
+#              stand-in on /data; decks4all then remembers the last one used
+#   settings   /data/ark/decks4all/data: kept by an update and by a reflash
+#   log        /data/ark/decks4all/log.txt
+#   pad.conf   /data/ark/decks4all/pad.conf, if there is one: her own
+#              overrides (OD2_...), read before starting
+#
+# SELECT+START quits, which decks4all does by itself.
+set -u
+D="${RK_DATA:-/data/ark}/decks4all"
+BIN="$D/app/decks4all.aarch64"
+[ -x "$BIN" ] || { echo "rk-decks4all: not installed: open AppManager, or run rk-apps install decks4all" >&2; exit 1; }
+
+OD2_MUSIC=$("$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/rk-paths" inbox music 2>/dev/null | head -1)
+[ -n "$OD2_MUSIC" ] || { OD2_MUSIC="$D/music"; mkdir -p "$OD2_MUSIC"; }
+OD2_DATA="$D/data"
+mkdir -p "$OD2_DATA"
+export OD2_MUSIC OD2_DATA
+[ -f "$D/pad.conf" ] && { set -a; . "$D/pad.conf"; set +a; }
+
+cd "$D/app" || exit 1
+exec "$BIN" > "$D/log.txt" 2>&1

@@ -1,0 +1,3 @@
+{"name": "decks4all", "icon": "decks", "group": "Music",
+ "about": "A two-deck DJ player, by Kim Schultz",
+ "exec": ["/data/ark/decks4all/start"], "mouse": false}
