@@ -502,6 +502,7 @@ class Steps:
                 break
         self.ok, self.done = ok, True
 RK_UPDATE = "/usr/local/sbin/rk-update"
+VOLUME_NOTE = "/tmp/rk-volume"
 RK_RESET = "/usr/local/sbin/rk-reset"
 RK_SHARE = "/usr/local/sbin/rk-share"
 
@@ -782,6 +783,11 @@ def usb_sound_cards(text):
     """/proc/asound/cards -> [(number, name)] of the USB sound devices."""
     return [(int(m.group(1)), m.group(2).strip())
             for m in re.finditer(r"(?m)^\s*(\d+)\s+\[.*?\]:\s+USB-Audio\s+-\s+(.*)$", text)]
+
+
+def playing(card, proc="/proc/asound"):
+    """Is something being played on this sound card right now?"""
+    return any("RUNNING" in read(p) for p in glob.glob(f"{proc}/card{card}/pcm*p/sub*/status"))
 
 
 def pick_control(controls, cap, prefer):
@@ -1136,6 +1142,11 @@ class System:
                 found["out"] = (card, out["name"], out["pct"], name)
             if mic and not found["mic"]:
                 found["mic"] = (card, mic["name"], mic.get("cpct", mic["pct"]), name)
+        # The volume belongs to what is heard. An app keeps the device it
+        # opened: one started before the headphones went in still plays on the
+        # built-in chip, and turning the headphones up does nothing for it.
+        if found["out"] and playing(0) and not playing(found["out"][0]):
+            found["out"] = None
         if not found["mic"]:
             ok, text = run(["amixer", "-c", "0", "scontents"])
             mic = pick_control(parse_mixer(text) if ok else [], "cvolume", ("Mic", "Capture"))
@@ -1263,7 +1274,18 @@ class System:
         else:
             run(["amixer", "-c0", "cset", "name=Playback Volume", f"{pct}%"])
         self._sound_at = 0
+        self._note_volume(f"{pct}% on {out[3] + ' (' + out[1] + ')' if out else 'the built-in chip'}")
         return pct
+
+    @staticmethod
+    def _note_volume(text):
+        """The last volume changes, for "rk-games report"."""
+        try:
+            lines = read(VOLUME_NOTE).splitlines()[-19:] + [time.strftime("%H:%M:%S ") + text]
+            with open(VOLUME_NOTE, "w") as f:
+                f.write("\n".join(lines) + "\n")
+        except OSError:
+            pass
 
     def mic_name(self):
         mic = self._sound()["mic"]
@@ -1515,14 +1537,16 @@ class System:
     def games_command(self, game):
         """What starts this game: RetroArch, the core for its machine, the
         file. With no game: RetroArch's own menu. None when the emulators or
-        that core are not on the card."""
+        that core are not on the card. The owner's choice of N64 picture is
+        written where RetroArch reads it, just before."""
         from . import games
         entry = self.games_entry()
         if not entry.get("exec") or not entry.get("ready"):
             return None
+        games.write_core_options(games.CORE_OPTIONS, self.setting("games_n64_picture"))
         if game is None:
             return list(entry["exec"])
-        core = games.core_path(game["machine"])
+        core = games.core_path(game["machine"], self.setting("games_core_" + game["machine"]))
         if not os.path.isfile(core):
             return None
         return list(entry["exec"]) + ["-L", core, game["path"]]
@@ -1665,7 +1689,7 @@ class DemoSystem(System):
         return self.set_sound_output(self._snd["mode"])
 
     def os_status(self):
-        return {"installed": "0.9.0", "newest": "", "source": "official (github.com/ruderigo/RK3326_Linux)", "channel": "os-update", "schema": "2 of 2", "integrity": "ok"}
+        return {"installed": "0.9.0", "newest": "", "source": "official (github.com/ruderigo/RK3326_Linux)", "channel": "os-update", "schema": "7  (data partition 7, this system 7) of 7", "integrity": "ok"}
 
     def os_newest(self): return "v1.0.0"
     def os_installed(self): return "0.9.0"

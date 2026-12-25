@@ -6,11 +6,18 @@
  "exec": [
   "/opt/rk-emulators/bin/retroarch",
   "--appendconfig",
-  "/usr/share/rk/retroarch/rk.cfg"
+  "/usr/share/rk/retroarch/rk.cfg",
+  "--verbose",
+  "--log-file",
+  "/tmp/rk-game.log"
  ],
  "before": [
   "/usr/local/bin/rk-games",
   "prepare"
  ],
- "mouse": false
+ "mouse": false,
+ "after": [
+  "/usr/local/bin/rk-games",
+  "done"
+ ]
 }
