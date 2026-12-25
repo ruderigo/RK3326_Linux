@@ -98,10 +98,14 @@ for bad in orphan_file metadata_csum_seed; do
 done
 ok "ext4 features: $FEAT"
 has() { debugfs -R "stat $1" "$T/root.img" 2>/dev/null | grep -q '^Inode:'; }
-filecat() { debugfs -R "cat $1" "$T/root.img" 2>/dev/null; }
+# "|| true": with pipefail, "filecat X | grep -q Y" failed whenever grep found
+# its line and left before debugfs had written the rest of the file (the
+# writer is then stopped by the closed pipe, and the whole check read as
+# "not found"). Whether the text is there is grep's answer alone.
+filecat() { debugfs -R "cat $1" "$T/root.img" 2>/dev/null || true; }
 KVER=$([ "$KERNEL" = 5.10 ] && echo 5.10.252-arkos4clone || echo 4.4.189)
 for p in /usr/lib/systemd/systemd /usr/sbin/sshd /usr/sbin/NetworkManager /usr/sbin/sfdisk /usr/sbin/mkfs.ext4 \
-         /usr/local/sbin/rk-firstboot /usr/local/sbin/rk-bootcfg /usr/local/sbin/rk-boot-select /usr/local/sbin/rk-data-partition /usr/local/sbin/rk-share /usr/lib/rk/bootlogo.py /usr/share/rk/boot-logo/logo.jpg /usr/share/rk/boot-logo/turns.txt /usr/lib/rk/migrations/0004-boot-logo.sh /usr/local/bin/rk-paths /usr/sbin/mkfs.exfat /usr/sbin/resize2fs /share /etc/systemd/system/sysinit.target.wants/rk-share.service /usr/local/sbin/rk-wifi /usr/local/sbin/rk-scan /usr/local/sbin/rk-tools /usr/local/sbin/rk-apps /usr/local/sbin/rk-pkg /usr/local/sbin/rk-update /usr/local/sbin/rk-migrate \
+         /usr/local/sbin/rk-firstboot /usr/local/sbin/rk-bootcfg /usr/local/sbin/rk-boot-select /usr/local/sbin/rk-data-partition /usr/local/sbin/rk-share /usr/lib/rk/bootlogo.py /usr/share/rk/boot-logo/logo.jpg /usr/share/rk/boot-logo/turns.txt /usr/lib/rk/migrations/0004-boot-logo.sh /usr/local/bin/rk-paths /usr/sbin/mkfs.exfat /usr/sbin/resize2fs /share /etc/systemd/system/sysinit.target.wants/rk-share.service /usr/local/sbin/rk-wifi /usr/local/sbin/rk-scan /usr/local/sbin/rk-tools /usr/local/sbin/rk-apps /usr/local/sbin/rk-pkg /usr/local/sbin/rk-update /usr/local/sbin/rk-migrate /usr/local/sbin/rk-fingerprint \
          /usr/lib/rk/migrations/0001-state-to-data.sh \
          /etc/fstab /etc/hostname /home/ark /boot /data \
          /usr/lib/modules/$KVER/modules.dep /usr/lib/modules/4.4.189/modules.dep \
@@ -113,7 +117,7 @@ for p in /usr/lib/systemd/systemd /usr/sbin/sshd /usr/sbin/NetworkManager /usr/s
          /etc/systemd/system/multi-user.target.wants/rk-migrate.service \
          /etc/systemd/system/multi-user.target.wants/rk-battery.service /usr/local/sbin/rk-battery \
          /usr/local/sbin/rk-remote /usr/lib/rk/migrations/0005-safe-defaults.sh /usr/local/sbin/rk-region /usr/share/zoneinfo/zone1970.tab /usr/local/sbin/rk-reset \
-         /usr/local/sbin/rk-perf /usr/lib/rk-gpu/libEGL.so /usr/lib/rk-gpu/libGLESv2.so /usr/lib/rk/migrations/0006-core-libraries.sh \
+         /usr/local/sbin/rk-perf /usr/lib/rk-gpu/libEGL.so /usr/lib/rk-gpu/libGLESv2.so /usr/lib/rk/migrations/0006-core-libraries.sh /usr/lib/rk/migrations/0007-stump-on-data.sh \
          /etc/systemd/system/multi-user.target.wants/NetworkManager.service \
          /etc/systemd/system/multi-user.target.wants/rkshell.service \
          /usr/lib/python3/dist-packages/rkshell/__main__.py /usr/lib/python3/dist-packages/rkshell/backends/device.py \
@@ -122,7 +126,7 @@ for p in /usr/lib/systemd/systemd /usr/sbin/sshd /usr/sbin/NetworkManager /usr/s
          /etc/sudoers.d/rkshell /etc/udev/rules.d/90-rk-backlight.rules /usr/share/rk/apps \
          /usr/lib/rk-gpu/libmali.so /usr/lib/rk-gpu/libSDL2-2.0.so.0 /usr/lib/rk-gpu/libEGL.so.1 \
          /usr/lib/rk-gpu/libGLESv2.so.2 /usr/lib/rk-gpu/libgbm.so.1 /usr/share/gamecontrollerdb.txt \
-         /etc/udev/rules.d/70-mali-dma-heap.rules /usr/local/bin/rk-stump-pause /usr/local/bin/rk-video /usr/local/bin/rk-games \
+         /etc/udev/rules.d/70-mali-dma-heap.rules /usr/local/bin/rk-stump-pause /usr/local/bin/rk-video /usr/local/bin/rk-games /usr/local/bin/rk-decks4all /usr/share/rk/apps/decks4all.json \
          /usr/share/rk/apps/games.json /usr/share/rk/retroarch/rk.cfg /usr/share/rk/emulators.bundle /usr/lib/rk-gpu/turn1/libSDL2-2.0.so.0 /usr/lib/rk-gpu/turn2/libSDL2-2.0.so.0 /usr/lib/rk-gpu/turn3/libSDL2-2.0.so.0 \
          /usr/share/rk/retroarch/autoconfig/udev /opt/rk-emulators/bin/retroarch /opt/rk-emulators/cores/mupen64plus_next_libretro.so \
          /home/ark/ports/Ember.sh /home/ark/ports/ember/ember /home/ark/firefly/deploy/FireFly.sh \

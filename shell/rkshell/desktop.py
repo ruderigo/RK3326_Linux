@@ -190,7 +190,42 @@ def _games(s, c):
     pygame.draw.circle(s, T.PANEL, (134, 88), 8)
 
 
-GLYPHS = {"radar": _radar, "video": _video, "games": _games, "sound": _sound, "survey": _survey, "files": _files, "network": _network, "devices": _devices, "settings": _settings, "terminal": _terminal, "ember": _ember, "update": _update,
+def _decks(s, c):
+    """A turntable: a record and its arm."""
+    pygame.draw.circle(s, c, (86, 100), 48)
+    for r in (38, 28):
+        pygame.draw.circle(s, T.PANEL, (86, 100), r, 3)
+    pygame.draw.circle(s, T.PANEL, (86, 100), 15)
+    pygame.draw.circle(s, c, (86, 100), 5)
+    pygame.draw.lines(s, c, False, [(146, 50), (146, 106), (124, 132)], 9)
+
+
+def _forest(s, c):
+    """Three trees, a firefly over them."""
+    for x, top, w, foot in ((60, 82, 25, 138), (132, 78, 25, 138), (96, 56, 32, 146)):
+        pygame.draw.polygon(s, T.PANEL, [(x, top - 8), (x - w - 7, foot + 4), (x + w + 7, foot + 4)])
+        pygame.draw.polygon(s, c, [(x, top), (x - w, foot), (x + w, foot)])
+        pygame.draw.rect(s, c, (x - 5, foot, 10, 12))
+    pygame.draw.circle(s, (0xff, 0xe8, 0xa0) if c != T.DIM else c, (138, 50), 8)
+
+
+def _music(s, c):
+    """Two notes, joined."""
+    pygame.draw.polygon(s, c, [(74, 54), (140, 42), (140, 62), (74, 74)])
+    pygame.draw.rect(s, c, (74, 60, 9, 74))
+    pygame.draw.rect(s, c, (131, 50, 9, 72))
+    pygame.draw.ellipse(s, c, (48, 120, 36, 27))
+    pygame.draw.ellipse(s, c, (105, 108, 36, 27))
+
+
+def _apps(s, c):
+    """Four tiles."""
+    for x in (52, 102):
+        for y in (52, 102):
+            pygame.draw.rect(s, c, (x, y, 38, 38), border_radius=9)
+
+
+GLYPHS = {"decks": _decks, "forest": _forest, "music": _music, "apps": _apps, "radar": _radar, "video": _video, "games": _games, "sound": _sound, "survey": _survey, "files": _files, "network": _network, "devices": _devices, "settings": _settings, "terminal": _terminal, "ember": _ember, "update": _update,
           "firefly": _firefly, "stump": _stump, "chip": _chip}
 _icons, _scaled = {}, {}
 
@@ -230,7 +265,7 @@ class Dock:
 
     def __init__(self):
         self.items, self.sel, self.pos = [], 0, 0.0        # pos follows sel smoothly
-        self.last, self.shelves = time.time(), {}
+        self.last = time.time()
         self.hover = False          # the pointer is choosing
         self.scrolling = False      # ...and is at an edge, bringing more icons in
         self.px, self.size = 0, (720, 720)
@@ -372,16 +407,7 @@ class Dock:
         x0 = int(x0)
         self.drawn = []
         floor = H - W // 28
-        shelf = pygame.Rect(max(10, x0 - 14), floor - base - 10, min(W - 20, total + 28), base + 20)
-        shelf.w -= shelf.w % 8                              # a few widths only: each is drawn once and kept
-        veil = self.shelves.get(shelf.size)
-        if veil is None:
-            if len(self.shelves) > 60:
-                self.shelves.clear()
-            veil = self.shelves[shelf.size] = pygame.Surface(shelf.size, pygame.SRCALPHA)
-            pygame.draw.rect(veil, (*T.BAR, 170), veil.get_rect(), border_radius=22)
-            pygame.draw.rect(veil, (*T.BORDER, 255), veil.get_rect(), width=1, border_radius=22)
-        surf.blit(veil, shelf.topleft)
+        # no plate behind the row: the icons stand on the wallpaper itself
         x = x0
         for i, (it, s) in enumerate(zip(self.items, sizes)):
             self.drawn.append((x, s))

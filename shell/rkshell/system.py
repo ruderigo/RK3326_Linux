@@ -531,7 +531,7 @@ class AppVersions:
         threading.Thread(target=self._run, daemon=True).start()
 
     def _run(self):
-        ok, out = run([RK_APPS, "versions"], timeout=45)
+        ok, out = run([RK_APPS, "versions"], timeout=70)
         for line in out.splitlines() if ok else []:
             parts = line.split("|")
             if len(parts) in (4, 5):
@@ -1178,7 +1178,7 @@ class System:
         has, without asking the network ("newest" comes from os_newest, which
         can take its time). The installed version is read from its file as
         well: it is shown whatever becomes of the rest."""
-        info = {"installed": "", "newest": "", "source": "", "channel": "", "schema": ""}
+        info = {"installed": "", "newest": "", "source": "", "channel": "", "schema": "", "integrity": ""}
         ok, out = run([RK_UPDATE, "status", "--local"], timeout=20)
         for line in out.splitlines() if ok else []:
             k, _, v = line.partition(":")
@@ -1205,6 +1205,9 @@ class System:
 
     def os_rollback(self, password):
         return OsUpdate(password, "rollback")
+
+    def os_repair(self, password):
+        return OsUpdate(password, "repair")
 
     def reset(self, kind, password=None):
         """Reset this handheld ("light" or "full"): an OsUpdate-like job; the
@@ -1664,7 +1667,7 @@ class DemoSystem(System):
         return self.set_sound_output(self._snd["mode"])
 
     def os_status(self):
-        return {"installed": "0.9.0", "newest": "", "source": "official (github.com/ruderigo/RK3326_Linux)", "channel": "os-update", "schema": "2 of 2"}
+        return {"installed": "0.9.0", "newest": "", "source": "official (github.com/ruderigo/RK3326_Linux)", "channel": "os-update", "schema": "2 of 2", "integrity": "ok"}
 
     def os_newest(self): return "v1.0.0"
     def os_installed(self): return "0.9.0"
@@ -1680,6 +1683,9 @@ class DemoSystem(System):
         return job
 
     def os_rollback(self, password):
+        return self.os_update(password)
+
+    def os_repair(self, password):
         return self.os_update(password)
 
     def reset(self, kind, password=None):
@@ -1742,10 +1748,11 @@ class DemoSystem(System):
                 {"label": "Boot files", "mount": "/boot", "used": int(0.11 * g), "total": int(0.25 * g)}]
 
     def apps(self):
-        return [{"name": "FireFly", "icon": "firefly", "group": "Comms", "about": "Messages over LoRa and Wi-Fi", "ready": True},
-                {"name": "Stump", "icon": "stump", "group": "Comms", "about": "This handheld as a Stump mesh node", "ready": True,
+        return [{"name": "FireFly", "icon": "firefly", "group": "CyberForest", "about": "Messages over LoRa and Wi-Fi", "ready": True},
+                {"name": "Stump", "icon": "stump", "group": "CyberForest", "about": "This handheld as a Stump mesh node", "ready": True,
                  "setup": "stump", "needs_setup": True},
                 {"name": "Ember", "icon": "ember", "group": "Audio", "about": "Analog pads and a vocoder", "ready": True},
+                {"name": "decks4all", "icon": "decks", "group": "Music", "about": "A two-deck DJ player, by Kim Schultz", "ready": True},
                 {"name": "Games", "icon": "games", "group": "Play", "about": "RetroArch, for your own game files", "ready": True},
                 {"name": "Provisioner", "icon": "chip", "group": "Workshop", "about": "Flash ESP32 boards and radios", "ready": False},
                 {"name": "STUMP Recon", "icon": "chip", "group": "Comms", "about": "Dual-band LoRa & 2.4 GHz RF recon", "ready": True}]   # from a package
@@ -1804,6 +1811,7 @@ class DemoSystem(System):
                                     {"id": "stump", "name": "Stump", "installed": "2.7.3-b.87", "newest": "2.7.4-b.87", "source": "stable"},
                                     {"id": "ember", "name": "Ember", "installed": "?", "newest": "0.4.0"},
                                     {"id": "provisioner", "name": "Provisioner", "installed": "-", "newest": "0.3.0-beta.24"},
+                                    {"id": "decks4all", "name": "decks4all", "installed": "1.6.1", "newest": "1.6.2"},
                                     {"pkg": True, "id": "stump-recon", "name": "STUMP Recon", "installed": "0.4.1-rk3326",
                                      "newest": "0.6.0-rk3326", "root": True, "file": "stump-rf-recon-rk3326-v0.6.0-rk3326.zip"},
                                     {"pkg": True, "id": "rk-field-deck", "name": "Field Deck", "installed": "-",

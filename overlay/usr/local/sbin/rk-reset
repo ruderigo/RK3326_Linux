@@ -9,7 +9,7 @@
 #   rk-reset full      all of that, and what the apps hold: FireFly's
 #                      identity and messages, the Stump's setup (it asks its
 #                      questions again), apps installed from a package, saved
-#                      scans, files given to apps, the terminal's history.
+#                      scans, files given to apps, decks4all, the terminal's history.
 #   add --no-restart   do not restart at the end
 #
 #   rk-reset unlocked light|full
@@ -132,6 +132,9 @@ full() {
         live env HOME=/home/ark "$BIN/rk-pkg" remove "$id"
     done
     gone "$DATA/apps"
+
+    say "decks4all and its settings"
+    gone "$DATA/decks4all"
 
     say "saved scans, files given to apps, the terminal's history"
     gone "$DATA/scans"

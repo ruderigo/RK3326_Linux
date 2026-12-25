@@ -13,26 +13,26 @@ screen: a minimal Debian 13 (trixie) on the boot chain and kernels of
 gamepad-first desktop and FireFly, the Stump, Ember and the Provisioner built
 in, for teaching and authorised testing on your own equipment.
 
-> **Status: 1.4.0 runs on an R36MAX (type 1 board), tested through 2026-11-27. Seen on that handheld for this release: a newly flashed card starts with remote access (SSH) off, turning it on asks for a password first and SSH then answers; the low-battery service is running; the screen goes dark when idle and comes back on a button; the time zone changes the clock at once; the Update window shows both versions; a light and a full reset, and remote access turned on again after one. Every other handheld in [`docs/devices.md`](docs/devices.md) is checked by the build only; nobody has started the image on one yet.**
+> **Status: 1.5.1 runs on an R36MAX (type 1 board), tested through 2026-12-25. Seen on that handheld: a newly flashed card starts with remote access (SSH) off, turning it on asks for a password first and SSH then answers; the low-battery service is running; the screen goes dark when idle and comes back on a button; the time zone changes the clock at once; the Update window shows both versions; Debian's security updates being applied; a light and a full reset (the Stump asks its setup again after a full one), and remote access turned on again after one; the battery warnings at 10% and at 5% and the power-off at 3%, on a battery run down for it; the dock without its plate; the Games launcher starting an N64 game; the handheld checking its own code matches its version; a reflash keeping FireFly's identity, the Stump's setup and its announces; and the dock's folders, with decks4all installed from AppManager and playing. Every other handheld in [`docs/devices.md`](docs/devices.md) is checked by the build only; nobody has started the image on one yet.**
 >
 > *Works on that handheld:* kernel 5.10, the screen, the desktop and its
 > pointer, a USB keyboard, Wi-Fi on an RT3070 dongle, SSH, the data
 > partition and RKSHARE, power-off and restart, charging, updating from
-> Settings, the screen's sleep, the time zone, both resets, the CH340 serial driver, the Provisioner, AppManager, the
-> FireFly, Stump and Ember apps, the volume keys, the speaker and 3.5 mm jack
+> Settings, the screen's sleep, the time zone, both resets, the CH340 serial driver, the Provisioner, AppManager, the Games
+> launcher, the FireFly, Stump and Ember apps, the volume keys, the speaker and 3.5 mm jack
 > switching, a USB microphone, and the Wi-Fi adapter-readiness check.
 >
 > *In the image but not yet tried on a handheld:* Wi-Fi dongles other than
 > the RT3070, USB Ethernet, a USB mouse, the 4.4 fallback kernel's drivers
-> for them, and RKSHARE under the 4.4 kernel. New in 1.4.0 and not seen
-> yet: the battery warnings at 10% and 5% and the power-off at 3% (the
-> battery has not been run down), Debian's security updates arriving
-> through Settings on a release, and whether a full reset leaves anything
-> of the Stump's installer behind.
+> for them, and RKSHARE under the 4.4 kernel. Not checked: whether a full reset
+> leaves anything of the Stump's installer behind (the Stump did ask its
+> setup again).
 >
 > *Not tried at all:* any other handheld, the R36S included.
 >
-> *Known problems:* Ember makes no sound yet, and an app can leave the
+> *Known problems:* in a game the volume cannot be changed and sound does
+> not follow USB-C headphones plugged in after it starts; Ember makes no sound
+> yet; and an app can leave the
 > display's hardware cursor frozen over the desktop after it quits (a
 > restart clears it).
 >
@@ -80,10 +80,13 @@ in, for teaching and authorised testing on your own equipment.
   (see [The card](#the-card)).
 - Shows its own picture at switch-on, in every panel's size.
 
-On the dock as well: **FireFly**, **Stump** and **Ember** — our own apps,
-built into the image. FireFly and Ember are ready on a fresh card; the Stump
+The apps are in folders at the end of the dock: **CyberForest** (FireFly and
+the Stump), **Music** (Ember and decks4all) and **Apps** (everything else).
+**FireFly**, **Stump** and **Ember** are our own, built into the image. FireFly and Ember are ready on a fresh card; the Stump
 asks a few questions the first time you open it. With them, the
-**Provisioner** (flashes ESP32 boards). **AppManager** updates these, and
+**Provisioner** (flashes ESP32 boards). **decks4all**, Kim Schultz's DJ
+player, is installed from AppManager and follows her own releases.
+**AppManager** updates these, and
 installs any other app from a package, a `.zip` copied to the card: an app
 is added, updated or removed without the system changing. That, and the
 **Sound** window (jack, USB audio, a mic recorder), are in
@@ -349,6 +352,7 @@ first), then for the handheld's password. The handheld restarts at the end.
 | FireFly's identity and messages | kept | erased: FireFly makes a new identity |
 | The Stump's setup | kept | erased: it asks its questions again |
 | Apps installed from a package | kept | removed (their `.zip` files stay) |
+| decks4all, its settings, cues and grids | kept | erased: AppManager installs it again |
 | Saved scans, files given to apps, the terminal's history | kept | erased |
 | The system, its version, FireFly, Ember, the Provisioner, the heavy tools | kept | kept |
 | Everything on RKSHARE: games, saves, BIOS files, packages | kept | kept |

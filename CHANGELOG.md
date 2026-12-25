@@ -4,6 +4,56 @@ What changed in each release, newest first. A handheld takes a new release
 from **Settings → Update this handheld**; what an update can and cannot
 replace is in [`docs/updates.md`](docs/updates.md).
 
+## 1.5.1 — 2026-12-25
+
+- **Folders on the dock.** The apps are in **CyberForest** (FireFly, Stump),
+  **Music** (Ember, decks4all) and **Apps** (everything else), so a new app
+  fills a folder instead of making the dock longer.
+- **decks4all**, Kim Schultz's two-deck DJ player. AppManager installs it from
+  her own releases and updates it when she publishes a new one. Music goes in
+  the `music` folder of `RKSHARE`.
+
+Seen on an R36MAX the same day: the folders; decks4all installed from
+AppManager, playing music, and quitting back to its folder. Not seen on a
+handheld: decks4all updating itself to a newer release, as 1.6.2 is still
+its latest. The two known faults in Games listed under 1.5.0 remain.
+
+## 1.5.0 — 2026-12-04
+
+- **Games.** A launcher of its own on the dock: it scans the roms folders,
+  shows a tile for each console that has games (how many, and when you last
+  played one), and starts a game through RetroArch. New games dropped into a
+  console's folder show up on their own. *Known, to be patched: during a game
+  the volume cannot be changed, and sound does not follow USB-C headphones
+  plugged in after the game has started.*
+- **The handheld checks its own code matches its version.** After an update it
+  confirms the desktop it is running is the one that was fetched, and rolls back
+  rather than claim a version it did not install. **Settings → Update this
+  handheld** shows the code as verified, and offers a **repair** if a card's
+  code ever drifts from its version. Every image is stamped with a fingerprint
+  of its desktop, so even a flashed card can tell.
+- **A reflash keeps your FireFly identity.** The link from the home folder to
+  the kept data partition is remade after a reflash, so FireFly's address on
+  the mesh — and its Reticulum settings and the Stump's data — come back instead
+  of being orphaned. A card already left in that state is repaired at its next
+  start or update, keeping anything made in between (set aside, not deleted).
+- **The Stump stays on the data partition even when set up later**, so it
+  survives a reflash wherever and whenever it was first provisioned.
+
+Seen on an R36MAX on 4 December: the Games launcher starts an N64 game; after a
+reflash FireFly keeps its identity, the Stump keeps its setup, and announces
+work; the Update window shows the code verified. Not seen on a handheld: a Stump
+first set up on a later boot, then a reflash.
+
+## 1.4.1 — 2026-11-27
+
+- **The dock has no plate behind it.** The rounded rectangle that sat
+  behind the row of icons is gone: the icons stand on the wallpaper itself.
+  Each icon keeps its own tile, and the dock behaves as before.
+
+Drawn in the build at 720x720, 640x480 and 480x320; seen on an R36MAX the
+same day, after an update from Settings.
+
 ## 1.4.0 — 2026-11-27
 
 What an operating system is expected to have, and this one did not.
@@ -48,10 +98,11 @@ updates come with the *next* press of A, not this one.
 
 Seen on an R36MAX on 27 November: SSH off after a flash and the password
 step, the screen's sleep, the time zone, both versions in the Update
-window, both resets. A reset first left SSH unable to start (the card's
+window, Debian's security updates being applied, both resets. A reset first left SSH unable to start (the card's
 keys were removed and nothing made new ones); that was found on the
-handheld and fixed before this release. Not seen yet: the battery warnings
-and the power-off at 3%, and Debian's updates arriving through Settings.
+handheld and fixed before this release. The battery warnings at 10% and 5%
+and the power-off at 3% were seen later the same day, on a battery run down
+for it.
 
 ## 1.3.1 — 2026-11-26
 

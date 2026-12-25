@@ -2,7 +2,7 @@ Apps on the desktop's dock.
 
 An app adds itself by putting one JSON file here (or in /data/ark/apps):
 
-  {"name": "FireFly", "icon": "firefly", "group": "Comms",
+  {"name": "FireFly", "icon": "firefly", "group": "CyberForest",
    "about": "Messages over LoRa and Wi-Fi",
    "exec": ["/home/ark/firefly/deploy/FireFly.sh"]}
 
@@ -11,10 +11,11 @@ exec     the program to start, with its arguments (required). A bare name
          is looked for on PATH and in /usr/games. While it runs,
          the desktop steps aside and comes back when the program ends. If the
          program is not there, the icon is dimmed ("not installed").
-icon     one of: firefly stump ember sound chip video games  (app glyphs), or a window
+icon     one of: firefly stump ember decks sound chip video games  (app glyphs), or a window
          glyph (radar survey files network devices settings terminal update).
          Anything else: the first letter of the name.
-group    groups and sorts the dock ("Comms", "Audio", ...).
+group    the dock folder it is in: "Music" (or "Audio"), "CyberForest";
+         anything else is in Apps.
 about    one line, shown with the entry.
 before   a command (list) run just before the app starts.
 after    a command (list) run just after it exits. FireFly uses these to

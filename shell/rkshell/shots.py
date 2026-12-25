@@ -58,10 +58,17 @@ def write_all(system, size, out_dir):
     for _ in range(4):
         app.handle("right")
     shot("desktop-app")
-    for i, item in enumerate(app.dock.items):       # the Stump's setup window, opened from its dock entry
-        if item.get("setup") == "stump":
+    for i, item in enumerate(app.dock.items):       # the folders, and the Stump's setup window opened from its own
+        if "folder" not in item:
+            continue
+        app.dock.sel = i
+        shot("dock-" + item["name"].lower())
+        app.handle("a")
+        shot("folder-" + item["name"].lower())
+        names = [a["name"] for a in app.window.apps]
+        if "Stump" in names:
             from .pages.stumpsetup import StumpSetupPage
-            app.dock.sel = i
+            app.window.sel = names.index("Stump")
             app.handle("a")
             StumpSetupPage.form.update(pw="oak-and-moss", chain="member", secret="b1rch")
             app.handle("down"); app.handle("down"); app.handle("down")
@@ -74,7 +81,7 @@ def write_all(system, size, out_dir):
             app.handle("start")
             shot("stump-setup-running")
             StumpSetupPage.job, StumpSetupPage.form = None, None
-            app.window = None
+        app.window = None
     app.dock.sel = 0
     for i, item in enumerate(app.dock.items):
         if "window" not in item:

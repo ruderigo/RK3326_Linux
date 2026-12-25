@@ -16,7 +16,7 @@ RESETS = {
               "its keys, the time zone, the desktop's settings. Apps and what they hold stay. The handheld restarts."),
     "full": ("Full reset?",
              "Erases the settings, and what the apps hold: FireFly's identity and messages, the Stump's setup, apps "
-             "installed from a package, saved scans. This cannot be undone. Games on RKSHARE stay. "
+             "installed from a package, decks4all, saved scans. This cannot be undone. Games on RKSHARE stay. "
              "The handheld restarts."),
 }
 

@@ -313,11 +313,19 @@ FSTAB
 # DEPEND failures for /data. rk-firstboot adds the line once the partition is
 # there.
 mkdir -p "$ROOTFS/boot" "$ROOTFS/data" "$ROOTFS/share"
+# the code fingerprint and build commit, so the image is self-describing:
+# a card can later check (offline) that the code it runs still matches the
+# version it claims (see rk-update doctor). Same hash the updater records.
+CODE_FINGERPRINT=$(python3 "$REPO/overlay/usr/local/sbin/rk-fingerprint" "$PYDIR/rkshell" 2>/dev/null) \
+    || die "could not fingerprint the baked desktop"
+BUILD_COMMIT=$(git -C "$REPO" rev-parse --short HEAD 2>/dev/null || echo unknown)
 cat >> "$ROOTFS/etc/os-release.rk" <<REL
 RK_NAME="RK3326 Linux"
 RK_VERSION="$VERSION"
 RK_CONSOLE="$CONSOLE"
 RK_UPSTREAM_COMMIT="$UPSTREAM_COMMIT"
+RK_CODE_FINGERPRINT="$CODE_FINGERPRINT"
+RK_BUILD_COMMIT="$BUILD_COMMIT"
 REL
 printf 'RK3326 Linux %s  (\\n, \\l)\nWi-Fi address: \\4{wlan0}\n\n' "$VERSION" > "$ROOTFS/etc/issue"
 
