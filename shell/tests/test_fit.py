@@ -161,6 +161,12 @@ def test_remote_access_failure_is_a_sentence():
         S.run = real
 
 
+def test_the_state_schema_is_read_whole():
+    from rkshell.pages.osupdate import schema_text
+    assert schema_text("7  (data partition 7, this system 7) of 7") == "7 of 7" and schema_text("2 of 2") == "2 of 2"
+    assert schema_text("") == schema_text(None) == ""
+
+
 def test_update_source_is_short():
     assert source_name("official (https://github.com/ruderigo/RK3326_Linux)") == "official"
     assert source_name("fork (https://github.com/someone/RK3326_Linux)") == "fork: someone/RK3326_Linux"

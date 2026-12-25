@@ -118,6 +118,68 @@ def test_recorder():
             os.environ["PATH"], system.SOUND_CLIP = old_path, old_clip
 
 
+def test_the_volume_keys_follow_what_is_heard():
+    """USB headphones are in, but the game was started before and still plays
+    on the built-in chip: the keys turn that one, not the silent headphones."""
+    from rkshell import system
+    mixer = ("Simple mixer control 'PCM',0\n  Capabilities: pvolume\n  Limits: Playback 0 - 100\n"
+             "  Front Left: Playback 40 [40%] [on]\n")
+    keep = system.read, system.run, system.playing, system.VOLUME_NOTE
+    heard, ran = set(), []
+    try:
+        system.read = lambda p, *a: CARDS if p == "/proc/asound/cards" else keep[0](p, *a)
+        system.run = lambda cmd, **k: (ran.append(cmd), (True, mixer))[1]
+        system.playing = lambda card, *a: card in heard
+        with tempfile.TemporaryDirectory() as t:
+            system.VOLUME_NOTE = f"{t}/v"
+            s = system.System()
+            for heard, card in ((set(), "1"), ({1}, "1"), ({0, 1}, "1"), ({0}, "0")):
+                s._sound_at = 0
+                ran.clear()
+                s.set_volume(55)
+                used = next(c for c in ran if "sset" in c or "cset" in c)
+                assert ("-c0" in used) == (card == "0"), (heard, used)
+            note = open(system.VOLUME_NOTE).read().splitlines()
+            assert len(note) == 4 and "Headset" in note[0] and "built-in" in note[-1], note
+    finally:
+        system.read, system.run, system.playing, system.VOLUME_NOTE = keep
+    with tempfile.TemporaryDirectory() as t:
+        os.makedirs(f"{t}/card0/pcm0p/sub0")
+        open(f"{t}/card0/pcm0p/sub0/status", "w").write("closed\n")
+        assert not system.playing(0, t) and not system.playing(1, t)
+        open(f"{t}/card0/pcm0p/sub0/status", "w").write("state: RUNNING\nowner_pid   : 12\n")
+        assert system.playing(0, t)
+
+
+def test_the_report_of_the_last_game():
+    import subprocess
+    games = os.path.join(HERE, "..", "..", "overlay", "usr", "local", "bin", "rk-games")
+    with tempfile.TemporaryDirectory() as t:
+        proc(t, {0: (False, [0], [0]), 1: (True, [0], [0])})
+        for n, state in ((0, "state: RUNNING\n"), (1, "closed\n")):
+            os.makedirs(f"{t}/card{n}/pcm0p/sub0")
+            open(f"{t}/card{n}/pcm0p/sub0/status", "w").write(state)
+        open(f"{t}/asound.conf", "w").write('slave.pcm "hw:CARD=Headset,DEV=0"\n')
+        os.makedirs(f"{t}/bin")
+        for name, body in (("pgrep", f'[ ! -e {t}/ran ] && touch {t}/ran'), ("sudo", "exit 0")):     # the game runs for one look
+            open(f"{t}/bin/{name}", "w").write("#!/bin/sh\n" + body + "\n")
+            os.chmod(f"{t}/bin/{name}", 0o755)
+        env = dict(os.environ, HOME=t, PATH=f"{t}/bin:" + os.environ["PATH"], RK_PROC=t, RK_GAME_TMP=t,
+                   RK_ASOUND=f"{t}/asound.conf", RK_WATCH_EVERY="0.2")
+
+        def run(what):
+            return subprocess.run(["bash", games, what], env=env, capture_output=True, text=True, timeout=20)
+        assert run("report").returncode == 1                      # nothing played yet
+        began = time.time()
+        assert run("prepare").returncode == 0 and time.time() - began < 5       # the game does not wait for the watching
+        open(f"{t}/rk-game.log", "w").write('[INFO] [ALSA] Using S16 sample format for PLAYBACK device "default".\n[INFO] [Video] x\n')
+        time.sleep(1)
+        out = run("report").stdout
+        for want in ("card 1: USB-Audio", "card0/pcm0p/sub0: RUNNING", "card1/pcm0p/sub0: not in use", "hw:CARD=Headset", "[ALSA] Using S16"):
+            assert want in out, (want, out)
+        assert "[Video]" not in out
+
+
 if __name__ == "__main__":
     for name, fn in sorted(globals().items()):
         if name.startswith("test_"):

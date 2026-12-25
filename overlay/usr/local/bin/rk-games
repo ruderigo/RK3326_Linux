@@ -5,6 +5,9 @@
 #                       handheld at full speed (run just before RetroArch starts)
 #   rk-games done       back to saving power (run when RetroArch ends)
 #   rk-games where      print the games folder
+#   rk-games report     how the last game's sound went: which device it asked
+#                       for, which one played, what the volume keys changed.
+#                       Read it after the game (it is gone after a restart)
 #
 # No game and no BIOS file comes with the system. Copy your own into the
 # folder for their machine: with the card in a computer (the RKSHARE
@@ -18,6 +21,32 @@ ROMS=/data/ark/roms
 # the link with the visible partition not mounted: do not write under it
 [ -L "$ROMS" ] && [ ! -d "$ROMS" ] && ROMS="${HOME:-/home/ark}/roms"
 [ -L "$ROMS" ] && ROMS=$(readlink -f "$ROMS")
+
+PROC="${RK_PROC:-/proc/asound}"             # stand-ins under test
+TMP="${RK_GAME_TMP:-/tmp}"
+
+sound_now() {       # what is plugged in, and what plays
+    local s c
+    sed -n 's/^ *\([0-9][0-9]*\) *\[.*\]: */card \1: /p' "$PROC/cards" 2>/dev/null
+    for s in "$PROC"/card*/pcm*p/sub*/status; do
+        [ -f "$s" ] || continue
+        c=${s#"$PROC"/}
+        echo "  ${c%/status}: $(sed -n 's/^state: *//p' "$s" | grep . || echo not in use)"
+    done
+    grep -o 'hw:CARD=[^"]*' "${RK_ASOUND:-/etc/asound.conf}" 2>/dev/null | head -1 | sed 's/^/  sound is sent to /'
+}
+
+watch_sound() {     # while the game runs: a note each time any of that changes
+    local last='' now i=0
+    : > "$TMP/rk-game-sound"
+    sleep "${RK_WATCH_EVERY:-5}"
+    while pgrep -x retroarch >/dev/null && [ "$i" -lt 4000 ]; do
+        now=$(sound_now)
+        [ "$now" = "$last" ] || { echo "[$(date +%T)]"; echo "$now"; } >> "$TMP/rk-game-sound"
+        last=$now; i=$((i + 1))
+        sleep "${RK_WATCH_EVERY:-5}"
+    done
+}
 
 case "${1:-}" in
     prepare)
@@ -38,8 +67,15 @@ RetroArch's menu.
 TXT
         # an emulator needs the processor, the graphics chip and the memory at full speed
         sudo -n /usr/local/sbin/rk-perf game 2>/dev/null || true
+        rm -f "$TMP/rk-volume" "$TMP/rk-game.log"
+        watch_sound </dev/null >/dev/null 2>&1 &
         ;;
     done) sudo -n /usr/local/sbin/rk-perf normal 2>/dev/null || true ;;
     where) echo "$ROMS" ;;
-    *) echo "usage: rk-games prepare | done | where" >&2; exit 2 ;;
+    report)
+        [ -f "$TMP/rk-game-sound" ] || { echo "no game has been started since the handheld was switched on"; exit 1; }
+        echo "== while the game ran"; cat "$TMP/rk-game-sound"
+        echo "== the volume keys"; cat "$TMP/rk-volume" 2>/dev/null || echo "not pressed, or not noticed"
+        echo "== RetroArch"; grep -iE 'alsa|audio|\[ERROR\]' "$TMP/rk-game.log" 2>/dev/null | head -40 ;;
+    *) echo "usage: rk-games prepare | done | where | report" >&2; exit 2 ;;
 esac

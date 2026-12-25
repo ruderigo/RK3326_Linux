@@ -4,6 +4,16 @@ What changed in each release, newest first. A handheld takes a new release
 from **Settings → Update this handheld**; what an update can and cannot
 replace is in [`docs/updates.md`](docs/updates.md).
 
+## Not released yet
+
+- **Games run at full speed.** The processor, the graphics chip and the memory
+  are held at full speed for the length of a game. N64 games start with the
+  ParaLLEl emulator; the options have the other, and a sharp or fast picture.
+- **The volume keys turn what is heard.** With USB headphones plugged in after
+  a game had started, they turned the silent headphones.
+- `rk-games report` says which sound device the last game used.
+- The Update window no longer cuts the State schema line.
+
 ## 1.5.1 — 2026-12-25
 
 - **Folders on the dock.** The apps are in **CyberForest** (FireFly, Stump),

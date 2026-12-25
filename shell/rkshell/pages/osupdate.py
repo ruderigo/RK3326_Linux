@@ -6,6 +6,7 @@ up what it replaces, runs migrations, and rolls back by itself if the desktop
 does not come back. So an update keeps the adopter's identity, apps and
 settings. The handheld's password is asked because it writes system files.
 """
+import re
 import threading
 
 import pygame
@@ -24,6 +25,11 @@ def source_name(source):
     if kind == "fork":
         return "fork: " + rest.rstrip(")").split("github.com/")[-1]
     return kind or "official"
+
+
+def schema_text(schema):
+    """rk-update's line, "7  (data partition 7, this system 7) of 7", as "7 of 7"."""
+    return re.sub(r"\s*\(.*?\)", "", schema or "").strip()
 
 
 class OsUpdatePage(Page):
@@ -169,7 +175,7 @@ class OsUpdatePage(Page):
                  T.OK if same else T.EMBER_BRIGHT if new else T.MUTED),
                 ("Updates from", source_name(i.get("source") or "official"), T.MUTED),
                 ("Channel", i.get("channel") or "—", T.MUTED),
-                ("State schema", i.get("schema") or "—", T.MUTED)]
+                ("State schema", schema_text(i.get("schema")) or "—", T.MUTED)]
         integ = i.get("integrity")
         if integ == "mismatch":
             rows.append(("Integrity", "code does not match — press A to repair", T.ERROR))
@@ -177,8 +183,9 @@ class OsUpdatePage(Page):
             rows.append(("Integrity", "verified", T.OK))
         for label, value, colour in rows:
             G.text(surf, f.mono, label, (x, y), T.MUTED)
-            G.text(surf, f.mono, G.fit(f.mono, value, area.w - 230), (x + 200, y), colour)
-            y += f.line + 10
+            # a value is read whole: a long one takes a second line
+            room = inner.right - 14 - (x + 200)
+            y += max(f.line, G.para(surf, f.mono, value, (x + 200, y), room, colour, max_lines=3)) + 10
         y += 8
         note = ("An update replaces only the desktop and system files — not the kernel, your apps or your data. "
                 "It checks the new version works, backs up the old one, and undoes itself if the desktop does "

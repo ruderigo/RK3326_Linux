@@ -31,7 +31,9 @@ both leave with **SELECT+START**.
 | X | show where you are |
 | B, or SELECT+START | stop |
 
-The volume keys work as everywhere.
+The volume keys work as everywhere. They turn what is heard: a game keeps the
+sound device it started with, so plug USB headphones in before starting it. If
+the sound is not where it should be, leave the game and run `rk-games report`.
 
 **How it works.** `rk-video` asks [yt-dlp](https://github.com/yt-dlp/yt-dlp)
 for the results and hands the chosen one to `mpv`. The picture is asked for
